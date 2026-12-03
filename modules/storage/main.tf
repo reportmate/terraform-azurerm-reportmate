@@ -1,10 +1,11 @@
 # Storage account and queue for osquery data ingestion
 resource "azurerm_storage_account" "main" {
-  name                     = var.use_exact_name ? var.storage_account_name : "${replace(var.storage_account_name, "-", "")}${random_id.storage_suffix.hex}"
-  resource_group_name      = var.resource_group_name
-  location                 = var.location
-  account_tier             = var.storage_tier
-  account_replication_type = var.storage_replication
+  name                            = var.use_exact_name ? var.storage_account_name : "${replace(var.storage_account_name, "-", "")}${random_id.storage_suffix.hex}"
+  resource_group_name             = var.resource_group_name
+  location                        = var.location
+  account_tier                    = var.storage_tier
+  account_replication_type        = var.storage_replication
+  allow_nested_items_to_be_public = false
 
   tags = var.tags
 }
