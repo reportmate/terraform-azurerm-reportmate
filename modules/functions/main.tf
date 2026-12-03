@@ -9,11 +9,12 @@ locals {
 
 # Storage account for Functions App (required for Azure Functions)
 resource "azurerm_storage_account" "functions" {
-  name                     = "${replace(var.function_app_name, "-", "")}storage"
-  resource_group_name      = var.resource_group_name
-  location                 = var.location
-  account_tier             = "Standard"
-  account_replication_type = "LRS"
+  name                            = "${replace(var.function_app_name, "-", "")}storage"
+  resource_group_name             = var.resource_group_name
+  location                        = var.location
+  account_tier                    = "Standard"
+  account_replication_type        = "LRS"
+  allow_nested_items_to_be_public = false
 
   tags = var.tags
 }
