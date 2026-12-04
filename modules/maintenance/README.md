@@ -21,8 +21,7 @@ module "maintenance" {
   container_app_environment_id = azurerm_container_app_environment.main.id
   
   acr_login_server    = azurerm_container_registry.main.login_server
-  acr_admin_username  = azurerm_container_registry.main.admin_username
-  acr_admin_password  = azurerm_container_registry.main.admin_password
+  managed_identity_id = azurerm_user_assigned_identity.main.id
   
   db_host     = azurerm_postgresql_flexible_server.db.fqdn
   db_password = var.db_admin_password
