@@ -14,6 +14,13 @@ variable "function_app_name" {
   default     = "reportmate-functions"
 }
 
+variable "cors_allowed_origins" {
+  description = "Browser origins allowed by the Function App. An empty list disables cross-origin browser access."
+  type        = list(string)
+  default     = ["*"]
+  nullable    = false
+}
+
 variable "sku_name" {
   description = "SKU for the App Service Plan (FC1=Flex Consumption, Y1=Consumption, B1=Basic, S1=Standard, P1V2=Premium). FC1 requires the azurerm_function_app_flex_consumption resource."
   type        = string

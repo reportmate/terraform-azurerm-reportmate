@@ -91,9 +91,7 @@ resource "azurerm_function_app_flex_consumption" "main" {
   service_plan_id     = azurerm_service_plan.functions.id
   https_only          = true
 
-  # Deployment-package storage, access-key auth (like-for-like with the old app).
-  # The runtime AzureWebJobsStorage is set explicitly in app_settings below
-  # because the Flex resource does not auto-wire it.
+  # AzureRM supplies deployment storage and AzureWebJobsStorage from this account.
   storage_container_type      = "blobContainer"
   storage_container_endpoint  = "${azurerm_storage_account.functions.primary_blob_endpoint}${azurerm_storage_container.deployments.name}"
   storage_authentication_type = "StorageAccountConnectionString"
@@ -108,17 +106,17 @@ resource "azurerm_function_app_flex_consumption" "main" {
   site_config {
     application_insights_connection_string = var.app_insights_connection_string
 
-    cors {
-      allowed_origins = ["*"]
+    dynamic "cors" {
+      for_each = length(var.cors_allowed_origins) == 0 ? [] : [var.cors_allowed_origins]
+      content {
+        allowed_origins = cors.value
+      }
     }
   }
 
   # Application settings / environment variables
   app_settings = merge(
     {
-      # Runtime storage (timers, keys, locks) — Flex does not auto-wire this the
-      # way storage_account_access_key did, so set it explicitly.
-      "AzureWebJobsStorage"             = azurerm_storage_account.functions.primary_connection_string
       "PYTHON_ENABLE_WORKER_EXTENSIONS" = "1"
       "AzureWebJobsFeatureFlags"        = "EnableWorkerIndexing"
 
