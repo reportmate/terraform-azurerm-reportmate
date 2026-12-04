@@ -127,8 +127,6 @@ module "functions" {
   storage_data_owners_group_object_id = var.devops_resource_infrasec_group_object_id
 
   tags = var.tags
-
-  depends_on = [module.monitoring, module.containers]
 }
 
 # Maintenance Module - Automated Database Cleanup
