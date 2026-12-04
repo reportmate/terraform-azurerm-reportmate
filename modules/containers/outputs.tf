@@ -9,7 +9,7 @@ output "container_app_environment_id" {
 }
 
 output "frontend_dev_url" {
-  value       = null  # Development environment not currently deployed
+  value       = null # Development environment not currently deployed
   description = "Development frontend URL (if deployed)"
 }
 
@@ -48,16 +48,4 @@ output "api_container_app_id" {
 output "acr_login_server" {
   value       = var.use_custom_registry ? azurerm_container_registry.acr[0].login_server : var.existing_registry_server
   description = "ACR login server URL"
-}
-
-output "acr_admin_username" {
-  value       = var.use_custom_registry ? azurerm_container_registry.acr[0].admin_username : ""
-  description = "ACR admin username"
-  sensitive   = true
-}
-
-output "acr_admin_password" {
-  value       = var.use_custom_registry ? azurerm_container_registry.acr[0].admin_password : ""
-  description = "ACR admin password"
-  sensitive   = true
 }
