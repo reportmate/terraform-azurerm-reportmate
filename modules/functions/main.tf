@@ -95,6 +95,7 @@ resource "azurerm_function_app_flex_consumption" "main" {
   maximum_instance_count = 40
 
   site_config {
+    http2_enabled                          = var.http2_enabled
     application_insights_connection_string = var.app_insights_connection_string
 
     dynamic "cors" {

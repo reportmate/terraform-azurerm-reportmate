@@ -97,6 +97,7 @@ module "functions" {
   function_app_name    = var.function_app_name
   sku_name             = var.function_app_sku
   cors_allowed_origins = var.function_app_cors_allowed_origins
+  http2_enabled        = var.function_app_http2_enabled
 
   # API Configuration
   api_base_url       = var.api_base_url_override != "" ? var.api_base_url_override : module.containers.api_url

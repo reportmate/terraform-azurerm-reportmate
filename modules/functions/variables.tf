@@ -8,6 +8,12 @@ variable "location" {
   type        = string
 }
 
+variable "http2_enabled" {
+  description = "Allow clients to negotiate HTTP/2 with the Function App frontend."
+  type        = bool
+  default     = false
+}
+
 variable "function_app_name" {
   description = "Name of the Azure Functions App"
   type        = string

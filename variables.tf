@@ -175,6 +175,12 @@ variable "app_insights_daily_cap" {
 }
 
 # Functions Configuration
+variable "function_app_http2_enabled" {
+  description = "Allow clients to negotiate HTTP/2 with the Function App frontend."
+  type        = bool
+  default     = false
+}
+
 variable "function_app_name" {
   type        = string
   description = "Name of the Azure Functions App"
