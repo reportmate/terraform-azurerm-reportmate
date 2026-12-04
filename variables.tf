@@ -187,6 +187,13 @@ variable "function_app_sku" {
   default     = "Y1"
 }
 
+variable "function_app_cors_allowed_origins" {
+  description = "Browser origins allowed by the Function App. Set an empty list for an app with only non-browser clients."
+  type        = list(string)
+  default     = ["*"]
+  nullable    = false
+}
+
 variable "enable_functions" {
   type        = bool
   description = "Enable Azure Functions deployment (separate from Container Apps API)"
