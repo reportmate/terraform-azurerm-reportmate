@@ -62,10 +62,11 @@ module "storage" {
   resource_group_name = data.azurerm_resource_group.rg.name
   location            = data.azurerm_resource_group.rg.location
 
-  storage_account_name = var.storage_account_name
-  use_exact_name       = true
-  storage_tier         = var.storage_tier
-  storage_replication  = var.storage_replication
+  storage_account_name          = var.storage_account_name
+  use_exact_name                = true
+  storage_tier                  = var.storage_tier
+  storage_replication           = var.storage_replication
+  storage_sas_expiration_period = var.storage_sas_expiration_period
 
   tags = var.tags
 }
@@ -94,8 +95,9 @@ module "functions" {
   resource_group_name = data.azurerm_resource_group.rg.name
   location            = data.azurerm_resource_group.rg.location
 
-  function_app_name = var.function_app_name
-  sku_name          = var.function_app_sku
+  function_app_name             = var.function_app_name
+  sku_name                      = var.function_app_sku
+  storage_sas_expiration_period = var.storage_sas_expiration_period
 
   # API Configuration
   api_base_url       = var.api_base_url_override != "" ? var.api_base_url_override : module.containers.api_url
