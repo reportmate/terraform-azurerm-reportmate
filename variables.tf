@@ -656,3 +656,9 @@ variable "api_proxy_upstream" {
     error_message = "api_proxy_upstream must be an https:// URL."
   }
 }
+
+variable "storage_sas_expiration_period" {
+  description = "SAS validity period for the ingestion and Functions accounts in d.hh:mm:ss format. Longer requests are logged. Null leaves the policies unconfigured."
+  type        = string
+  default     = null
+}

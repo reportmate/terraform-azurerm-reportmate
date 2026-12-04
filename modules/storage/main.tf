@@ -7,6 +7,14 @@ resource "azurerm_storage_account" "main" {
   account_replication_type        = var.storage_replication
   allow_nested_items_to_be_public = false
 
+  dynamic "sas_policy" {
+    for_each = var.storage_sas_expiration_period == null ? [] : [var.storage_sas_expiration_period]
+    content {
+      expiration_period = sas_policy.value
+      expiration_action = "Log"
+    }
+  }
+
   tags = var.tags
 }
 
