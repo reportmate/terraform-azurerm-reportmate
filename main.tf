@@ -97,6 +97,7 @@ module "functions" {
 
   function_app_name             = var.function_app_name
   sku_name                      = var.function_app_sku
+  cors_allowed_origins          = var.function_app_cors_allowed_origins
   storage_sas_expiration_period = var.storage_sas_expiration_period
 
   # API Configuration
