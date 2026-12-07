@@ -200,6 +200,13 @@ variable "function_app_cors_allowed_origins" {
   nullable    = false
 }
 
+variable "function_app_webdeploy_basic_authentication_enabled" {
+  description = "Allow Basic authentication for Function App SCM publishing."
+  type        = bool
+  default     = true
+  nullable    = false
+}
+
 variable "enable_functions" {
   type        = bool
   description = "Enable Azure Functions deployment (separate from Container Apps API)"

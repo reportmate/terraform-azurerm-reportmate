@@ -95,11 +95,12 @@ module "functions" {
   resource_group_name = data.azurerm_resource_group.rg.name
   location            = data.azurerm_resource_group.rg.location
 
-  function_app_name             = var.function_app_name
-  http2_enabled                 = var.function_app_http2_enabled
-  sku_name                      = var.function_app_sku
-  cors_allowed_origins          = var.function_app_cors_allowed_origins
-  storage_sas_expiration_period = var.storage_sas_expiration_period
+  function_app_name                      = var.function_app_name
+  http2_enabled                          = var.function_app_http2_enabled
+  sku_name                               = var.function_app_sku
+  cors_allowed_origins                   = var.function_app_cors_allowed_origins
+  webdeploy_basic_authentication_enabled = var.function_app_webdeploy_basic_authentication_enabled
+  storage_sas_expiration_period          = var.storage_sas_expiration_period
 
   # API Configuration
   api_base_url       = var.api_base_url_override != "" ? var.api_base_url_override : module.containers.api_url

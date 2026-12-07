@@ -102,8 +102,9 @@ resource "azurerm_function_app_flex_consumption" "main" {
   runtime_name    = "python"
   runtime_version = "3.11"
 
-  instance_memory_in_mb  = 512
-  maximum_instance_count = 40
+  instance_memory_in_mb                          = 512
+  maximum_instance_count                         = 40
+  webdeploy_publish_basic_authentication_enabled = var.webdeploy_basic_authentication_enabled
 
   site_config {
     http2_enabled                          = var.http2_enabled
