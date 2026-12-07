@@ -8,10 +8,30 @@ variable "location" {
   type        = string
 }
 
+variable "http2_enabled" {
+  description = "Allow clients to negotiate HTTP/2 with the Function App frontend."
+  type        = bool
+  default     = false
+}
+
 variable "function_app_name" {
   description = "Name of the Azure Functions App"
   type        = string
   default     = "reportmate-functions"
+}
+
+variable "cors_allowed_origins" {
+  description = "Browser origins allowed by the Function App. An empty list disables cross-origin browser access."
+  type        = list(string)
+  default     = ["*"]
+  nullable    = false
+}
+
+variable "webdeploy_basic_authentication_enabled" {
+  description = "Allow Basic authentication for Function App SCM publishing."
+  type        = bool
+  default     = true
+  nullable    = false
 }
 
 variable "sku_name" {

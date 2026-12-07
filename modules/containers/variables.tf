@@ -15,6 +15,13 @@ variable "container_registry_name" {
   description = "Name of the Azure Container Registry (will be made globally unique)"
 }
 
+variable "acr_admin_enabled" {
+  description = "Enable the local admin account on a registry created by this module. Set false when all clients use Entra for registry authentication."
+  type        = bool
+  default     = true
+  nullable    = false
+}
+
 variable "use_custom_registry" {
   type        = bool
   description = "Whether to use a custom container registry instead of official images"

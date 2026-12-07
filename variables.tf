@@ -175,6 +175,12 @@ variable "app_insights_daily_cap" {
 }
 
 # Functions Configuration
+variable "function_app_http2_enabled" {
+  description = "Allow clients to negotiate HTTP/2 with the Function App frontend."
+  type        = bool
+  default     = false
+}
+
 variable "function_app_name" {
   type        = string
   description = "Name of the Azure Functions App"
@@ -185,6 +191,20 @@ variable "function_app_sku" {
   type        = string
   description = "Azure Functions SKU (Y1 for Consumption, others for Premium/Dedicated)"
   default     = "Y1"
+}
+
+variable "function_app_cors_allowed_origins" {
+  description = "Browser origins allowed by the Function App. Set an empty list for an app with only non-browser clients."
+  type        = list(string)
+  default     = ["*"]
+  nullable    = false
+}
+
+variable "function_app_webdeploy_basic_authentication_enabled" {
+  description = "Allow Basic authentication for Function App SCM publishing."
+  type        = bool
+  default     = true
+  nullable    = false
 }
 
 variable "enable_functions" {
@@ -302,6 +322,13 @@ variable "pipeline_service_principal_id" {
 variable "container_registry_name" {
   type        = string
   description = "Name of the Azure Container Registry (will be made globally unique)"
+}
+
+variable "acr_admin_enabled" {
+  description = "Enable the local admin account on a registry created by this module. Set false when all clients use Entra for registry authentication."
+  type        = bool
+  default     = true
+  nullable    = false
 }
 
 variable "use_custom_registry" {
