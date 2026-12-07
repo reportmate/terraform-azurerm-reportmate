@@ -109,8 +109,11 @@ resource "azurerm_function_app_flex_consumption" "main" {
     http2_enabled                          = var.http2_enabled
     application_insights_connection_string = var.app_insights_connection_string
 
-    cors {
-      allowed_origins = ["*"]
+    dynamic "cors" {
+      for_each = length(var.cors_allowed_origins) == 0 ? [] : [var.cors_allowed_origins]
+      content {
+        allowed_origins = cors.value
+      }
     }
   }
 
