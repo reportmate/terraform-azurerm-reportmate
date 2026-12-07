@@ -9,7 +9,7 @@ output "container_app_environment_id" {
 }
 
 output "frontend_dev_url" {
-  value       = null # Development environment not currently deployed
+  value       = null  # Development environment not currently deployed
   description = "Development frontend URL (if deployed)"
 }
 
