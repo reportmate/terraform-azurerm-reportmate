@@ -27,6 +27,13 @@ variable "cors_allowed_origins" {
   nullable    = false
 }
 
+variable "webdeploy_basic_authentication_enabled" {
+  description = "Allow Basic authentication for Function App SCM publishing."
+  type        = bool
+  default     = true
+  nullable    = false
+}
+
 variable "sku_name" {
   description = "SKU for the App Service Plan (FC1=Flex Consumption, Y1=Consumption, B1=Basic, S1=Standard, P1V2=Premium). FC1 requires the azurerm_function_app_flex_consumption resource."
   type        = string
