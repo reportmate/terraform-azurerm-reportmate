@@ -252,6 +252,10 @@ module "key_vault" {
 
   # Grant access to DevOps Resource InfraSec group
   devops_resource_infrasec_group_object_id = var.devops_resource_infrasec_group_object_id
+  enable_devops_group_key_vault_admin      = var.enable_devops_group_key_vault_admin
+
+  # Optional group of people who read and write the vault's secrets
+  key_vault_access_group_object_id = var.key_vault_access_group_object_id
 
   # Sensitive secrets to store in Key Vault
   db_password          = var.db_password

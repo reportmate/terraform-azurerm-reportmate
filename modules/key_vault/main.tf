@@ -57,13 +57,26 @@ resource "azurerm_role_assignment" "managed_identity" {
   count = var.enable_managed_identity_access ? 1 : 0
 }
 
-# Grant access to DevOps Resource InfraSec group
+# Grant access to DevOps Resource InfraSec group. Set
+# enable_devops_group_key_vault_admin = false to drop this grant and give people
+# access through key_vault_access_group_object_id instead.
 resource "azurerm_role_assignment" "devops_group" {
-  count                = var.devops_resource_infrasec_group_object_id != null ? 1 : 0
+  count                = var.enable_devops_group_key_vault_admin && var.devops_resource_infrasec_group_object_id != null ? 1 : 0
   scope                = azurerm_key_vault.reportmate.id
   role_definition_name = "Key Vault Administrator"
   principal_type       = "Group"
   principal_id         = var.devops_resource_infrasec_group_object_id
+}
+
+# Optional group of people who read and write the vault's secrets. Secrets
+# Officer covers day-to-day secret work without the right to change the vault's
+# role assignments.
+resource "azurerm_role_assignment" "access_group" {
+  count                = var.key_vault_access_group_object_id != null ? 1 : 0
+  scope                = azurerm_key_vault.reportmate.id
+  role_definition_name = "Key Vault Secrets Officer"
+  principal_type       = "Group"
+  principal_id         = var.key_vault_access_group_object_id
 }
 
 # =================================================================
