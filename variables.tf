@@ -569,6 +569,18 @@ variable "devops_resource_infrasec_group_object_id" {
   description = "Object ID of the DevOps Resource Infrastructure Security group"
 }
 
+variable "enable_devops_group_key_vault_admin" {
+  type        = bool
+  description = "Grant devops_resource_infrasec_group_object_id Key Vault Administrator on the Key Vault"
+  default     = true
+}
+
+variable "key_vault_access_group_object_id" {
+  type        = string
+  description = "Object ID of a group granted Key Vault Secrets Officer on the Key Vault (optional)"
+  default     = null
+}
+
 # API Image Configuration
 variable "frontend_image_tag" {
   type        = string
