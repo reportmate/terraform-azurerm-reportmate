@@ -37,13 +37,11 @@ variable "db_host" {
 variable "db_name" {
   description = "PostgreSQL database name"
   type        = string
-  default     = "reportmate"
 }
 
 variable "db_user" {
   description = "PostgreSQL database user"
   type        = string
-  default     = "reportmate"
 }
 
 variable "db_password" {

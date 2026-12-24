@@ -533,8 +533,8 @@ resource "azurerm_container_app" "api_functions" {
     container {
       name   = "api"
       image  = var.use_custom_registry ? "${azurerm_container_registry.acr[0].login_server}/${var.api_image_name}:${var.api_image_tag}" : "${var.existing_registry_server}/${var.api_image_name}:${var.api_image_tag}"
-      cpu    = local.api_proxy ? 0.25 : 2.0
-      memory = local.api_proxy ? "0.5Gi" : "4Gi"
+      cpu    = local.api_proxy ? 0.25 : var.api_cpu
+      memory = local.api_proxy ? "0.5Gi" : var.api_memory
 
       # Proxy mode: the image is Caddy, set by the deploy pipeline, and the
       # container forwards everything to the upstream with its Host header.
@@ -599,6 +599,14 @@ resource "azurerm_container_app" "api_functions" {
       env {
         name  = "DB_POOL_MIN"
         value = tostring(var.api_db_pool_min)
+      }
+
+      dynamic "env" {
+        for_each = var.api_log_level == null ? [] : [var.api_log_level]
+        content {
+          name  = "LOG_LEVEL"
+          value = env.value
+        }
       }
 
       # Both probes previously targeted /api/v1/health, which borrows a pooled

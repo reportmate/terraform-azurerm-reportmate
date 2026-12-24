@@ -309,6 +309,29 @@ variable "api_min_replicas" {
   default     = 1
 }
 
+variable "api_cpu" {
+  type        = number
+  description = "vCPU for each API container. Ignored in proxy mode."
+  default     = 2.0
+}
+
+variable "api_memory" {
+  type        = string
+  description = "Memory for each API container. On the Consumption plan this must be twice api_cpu, in Gi. Ignored in proxy mode."
+  default     = "4Gi"
+}
+
+variable "api_log_level" {
+  type        = string
+  description = "LOG_LEVEL for the API. Null leaves it unset, and the API then logs at INFO."
+  default     = null
+
+  validation {
+    condition     = var.api_log_level == null || contains(["CRITICAL", "ERROR", "WARNING", "INFO", "DEBUG"], coalesce(var.api_log_level, "INFO"))
+    error_message = "api_log_level must be CRITICAL, ERROR, WARNING, INFO or DEBUG."
+  }
+}
+
 variable "api_max_replicas" {
   type        = number
   description = "Max API container replicas. Bounds total pool demand together with api_db_pool_max."

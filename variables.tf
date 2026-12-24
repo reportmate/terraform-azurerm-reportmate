@@ -82,6 +82,29 @@ variable "api_min_replicas" {
   default     = 1
 }
 
+variable "api_cpu" {
+  type        = number
+  description = "vCPU for each API container. Ignored in proxy mode."
+  default     = 2.0
+}
+
+variable "api_memory" {
+  type        = string
+  description = "Memory for each API container. On the Consumption plan this must be twice api_cpu, in Gi. Ignored in proxy mode."
+  default     = "4Gi"
+}
+
+variable "api_log_level" {
+  type        = string
+  description = "LOG_LEVEL for the API. Null leaves it unset, and the API then logs at INFO."
+  default     = null
+
+  validation {
+    condition     = var.api_log_level == null || contains(["CRITICAL", "ERROR", "WARNING", "INFO", "DEBUG"], coalesce(var.api_log_level, "INFO"))
+    error_message = "api_log_level must be CRITICAL, ERROR, WARNING, INFO or DEBUG."
+  }
+}
+
 variable "api_max_replicas" {
   type        = number
   description = "Max API container replicas."
@@ -700,4 +723,16 @@ variable "storage_sas_expiration_period" {
   description = "SAS validity period for the ingestion and Functions accounts in d.hh:mm:ss format. Longer requests are logged. Null leaves the policies unconfigured."
   type        = string
   default     = null
+}
+
+variable "event_retention_days" {
+  type        = number
+  description = "Days of events the nightly database maintenance job keeps."
+  default     = 30
+}
+
+variable "maintenance_schedule_cron" {
+  type        = string
+  description = "Cron schedule, in UTC, for the database maintenance job."
+  default     = "0 2 * * *"
 }
