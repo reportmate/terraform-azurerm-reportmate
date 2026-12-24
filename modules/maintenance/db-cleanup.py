@@ -111,54 +111,6 @@ def remove_orphaned_module_records(cursor) -> int:
     print(f"  Total orphans removed: {total_deleted}")
     return total_deleted
 
-def cleanup_orphaned_policies(cursor) -> int:
-    """Remove policies from catalog that are no longer referenced by any device"""
-    print(f"  Cleaning orphaned policies from catalog...")
-    
-    # Check if policy_catalog table exists (policy deduplication may not be deployed yet)
-    cursor.execute("""
-        SELECT EXISTS (
-            SELECT FROM information_schema.tables 
-            WHERE table_schema = 'public' 
-            AND table_name = 'policy_catalog'
-        )
-    """)
-    
-    if not cursor.fetchone()[0]:
-        print(f"    Policy deduplication not yet enabled")
-        return 0
-    
-    # Delete policies not referenced by any device
-    cursor.execute("""
-        DELETE FROM policy_catalog
-        WHERE policy_hash NOT IN (
-            SELECT DISTINCT unnest(
-                COALESCE(intune_policy_hashes, '{}') || 
-                COALESCE(security_policy_hashes, '{}') || 
-                COALESCE(mdm_policy_hashes, '{}')
-            ) FROM profiles
-        )
-    """)
-    
-    deleted = cursor.rowcount
-    
-    # Update device counts for remaining policies
-    cursor.execute("""
-        UPDATE policy_catalog pc
-        SET device_count = (
-            SELECT COUNT(DISTINCT p.device_id)
-            FROM profiles p
-            WHERE pc.policy_hash = ANY(
-                COALESCE(p.intune_policy_hashes, '{}') || 
-                COALESCE(p.security_policy_hashes, '{}') || 
-                COALESCE(p.mdm_policy_hashes, '{}')
-            )
-        )
-    """)
-    
-    print(f"  Removed {deleted} orphaned policies, updated device counts")
-    return deleted
-
 def optimize_database(cursor) -> None:
     """Run VACUUM ANALYZE to reclaim space and update statistics"""
     print(f"  Running VACUUM ANALYZE...")
@@ -182,16 +134,14 @@ def get_database_stats(cursor) -> dict:
         SELECT 
             pg_size_pretty(pg_database_size(current_database())) as total_size,
             (SELECT COUNT(*) FROM events) as event_count,
-            (SELECT COUNT(*) FROM devices) as device_count,
-            (SELECT COUNT(*) FROM policy_catalog) as policy_count
+            (SELECT COUNT(*) FROM devices) as device_count
     """)
     
     row = cursor.fetchone()
     return {
         'total_size': row[0],
         'event_count': row[1],
-        'device_count': row[2],
-        'policy_count': row[3]
+        'device_count': row[2]
     }
 
 def main():
@@ -215,24 +165,20 @@ def main():
             print(f"  {key}: {value}")
         print()
         
-        # Run cleanup tasks
+        # Each task is committed on its own, so a later failure does not undo it.
         print(f"Running cleanup tasks:\n")
         
         events_deleted = cleanup_old_events(cursor, EVENT_RETENTION_DAYS)
+        conn.commit()
         print()
         
         duplicates_deleted = remove_duplicate_module_records(cursor)
+        conn.commit()
         print()
         
         orphans_deleted = remove_orphaned_module_records(cursor)
-        print()
-        
-        policies_deleted = cleanup_orphaned_policies(cursor)
-        print()
-        
-        # Commit changes
         conn.commit()
-        print(f"Changes committed\n")
+        print()
         
         # Optimize database (if significant deletions)
         if events_deleted > 1000 or duplicates_deleted > 10 or orphans_deleted > 10:
@@ -254,7 +200,6 @@ def main():
         print(f"  Events deleted: {events_deleted:,}")
         print(f"  Duplicates removed: {duplicates_deleted:,}")
         print(f"  Orphans removed: {orphans_deleted:,}")
-        print(f"  Policies cleaned: {policies_deleted:,}")
         print(f"Completed: {datetime.now().strftime('%Y-%m-%d %H:%M:%S UTC')}")
         print(f"{'='*60}\n")
         
