@@ -16,9 +16,9 @@ variable "container_registry_name" {
 }
 
 variable "acr_admin_enabled" {
-  description = "Enable the local admin account on a registry created by this module. Set false when all clients use Entra for registry authentication."
+  description = "Turn on the shared admin account of a registry created by this module. Nothing in the module needs it: images are pulled with the managed identity."
   type        = bool
-  default     = true
+  default     = false
   nullable    = false
 }
 
