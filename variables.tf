@@ -529,7 +529,7 @@ variable "auth_providers" {
         "credentials"
       ], provider)
     ])
-    error_message = "Auth providers must be one of: azure-ad, google, credentials."
+    error_message = "Auth providers must be one of: azure-ad, google."
   }
 }
 
@@ -541,8 +541,20 @@ variable "default_auth_provider" {
 
 variable "allowed_auth_domains" {
   type        = list(string)
-  description = "List of allowed email domains for authentication (e.g., ['example.com'])"
-  default     = [] # Must be specified in terraform.tfvars for security
+  description = "Deprecated and ignored. Use allowed_domains."
+  default     = []
+}
+
+check "deprecated_auth_settings" {
+  assert {
+    condition     = length(var.allowed_auth_domains) == 0
+    error_message = "allowed_auth_domains is deprecated and ignored: remove it and set allowed_domains."
+  }
+
+  assert {
+    condition     = !contains(var.auth_providers, "credentials") && var.default_auth_provider != "credentials"
+    error_message = "The \"credentials\" sign-in provider is deprecated and ignored: the dashboard does not have it."
+  }
 }
 
 variable "require_email_verification" {

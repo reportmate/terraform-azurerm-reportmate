@@ -71,7 +71,7 @@ auth_providers        = ["azure-ad"]
 default_auth_provider = "azure-ad"
 
 # Security Settings
-allowed_auth_domains        = ["yourdomain.com"]  # Replace with your domain(s)
+allowed_domains             = "yourdomain.com"  # Comma-separated; replace with your domain(s)
 require_email_verification  = false
 auth_client_secret_expiry   = "2026-12-31T23:59:59Z"  # 2 years from now
 
@@ -159,8 +159,7 @@ teams_webhooks    = [
 # db_sku_name = "B_Standard_B1ms"  # Basic tier
 # db_storage_mb = 32768  # 32 GB
 # auth_sign_in_audience = "AzureADMyOrg"
-# auth_providers = ["azure-ad", "credentials"]  # Enable local auth for testing
-# allowed_auth_domains = ["yourdomain.com", "gmail.com"]  # Broader for testing
+# allowed_domains = "yourdomain.com,gmail.com"  # Broader for testing
 # enable_key_vault = false  # Simpler for dev
 
 # For staging environment:
@@ -169,7 +168,7 @@ teams_webhooks    = [
 # db_storage_mb = 65536  # 64 GB
 # auth_sign_in_audience = "AzureADMyOrg"
 # auth_providers = ["azure-ad"]
-# allowed_auth_domains = ["yourdomain.com"]
+# allowed_domains = "yourdomain.com"
 # enable_key_vault = true
 
 # Tags
