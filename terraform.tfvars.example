@@ -148,7 +148,7 @@ teams_webhooks    = [
 
 # Event retention period in days
 # Older events will be automatically deleted
-# maintenance_event_retention_days = 30
+# event_retention_days = 30
 
 # =================================================================
 # MULTI-ENVIRONMENT EXAMPLE
