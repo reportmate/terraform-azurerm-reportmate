@@ -153,8 +153,8 @@ module "maintenance" {
   db_password = var.db_password
 
   # Configuration
-  event_retention_days = 30          # Keep events for 30 days
-  schedule_cron        = "0 2 * * *" # Run daily at 2 AM UTC
+  event_retention_days = var.event_retention_days
+  schedule_cron        = var.maintenance_schedule_cron
 }
 
 # Identity Module
@@ -328,6 +328,9 @@ module "containers" {
   api_db_pool_min    = var.api_db_pool_min
   api_min_replicas   = var.api_min_replicas
   api_max_replicas   = var.api_max_replicas
+  api_cpu            = var.api_cpu
+  api_memory         = var.api_memory
+  api_log_level      = var.api_log_level
   api_proxy_upstream = var.api_proxy_upstream
   db_max_connections = var.db_max_connections
 
