@@ -1,7 +1,6 @@
 # Azure Functions App for ReportMate
 # Storage alerts and other scheduled functions
 
-data "azurerm_client_config" "current" {}
 
 locals {
   uses_user_assigned_identity = var.user_assigned_identity != null
@@ -183,18 +182,16 @@ resource "azapi_update_resource" "key_vault_reference_identity" {
   }
 }
 
-# Grant Functions App access to Key Vault (if provided)
-resource "azurerm_key_vault_access_policy" "functions" {
+# Grant Functions App access to Key Vault (if provided).
+# The vault is RBAC-authorized, so this must be a role assignment: an access
+# policy on an RBAC vault grants nothing.
+resource "azurerm_role_assignment" "functions_secrets" {
   count = var.key_vault_id != null ? 1 : 0
 
-  key_vault_id = var.key_vault_id
-  tenant_id    = data.azurerm_client_config.current.tenant_id
-  object_id    = local.identity_principal_id
-
-  secret_permissions = [
-    "Get",
-    "List"
-  ]
+  scope                = var.key_vault_id
+  role_definition_name = "Key Vault Secrets User"
+  principal_id         = local.identity_principal_id
+  principal_type       = "ServicePrincipal"
 }
 
 # Read access to Key Vaults owned elsewhere (RBAC, not access policy)
