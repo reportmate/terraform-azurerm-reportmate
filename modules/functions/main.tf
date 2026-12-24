@@ -1,15 +1,48 @@
 # Azure Functions App for ReportMate
 # Storage alerts and other scheduled functions
 
+
+locals {
+  uses_user_assigned_identity = var.user_assigned_identity != null
+}
+
 # Storage account for Functions App (required for Azure Functions)
 resource "azurerm_storage_account" "functions" {
-  name                     = "${replace(var.function_app_name, "-", "")}storage"
-  resource_group_name      = var.resource_group_name
-  location                 = var.location
-  account_tier             = "Standard"
-  account_replication_type = "LRS"
+  name                            = "${replace(var.function_app_name, "-", "")}storage"
+  resource_group_name             = var.resource_group_name
+  location                        = var.location
+  account_tier                    = "Standard"
+  account_replication_type        = "LRS"
+  allow_nested_items_to_be_public = false
+
+  dynamic "sas_policy" {
+    for_each = var.storage_sas_expiration_period == null ? [] : [var.storage_sas_expiration_period]
+    content {
+      expiration_period = sas_policy.value
+      expiration_action = "Log"
+    }
+  }
 
   tags = var.tags
+}
+
+# Blob data access for the deployment's administrators group. Management-plane
+# ownership of the account does not imply data-plane access, so both roles are
+# granted explicitly.
+resource "azurerm_role_assignment" "storage_blob_data_contributor" {
+  count                = var.storage_data_owners_group_object_id != null ? 1 : 0
+  scope                = azurerm_storage_account.functions.id
+  role_definition_name = "Storage Blob Data Contributor"
+  principal_type       = "Group"
+  principal_id         = var.storage_data_owners_group_object_id
+}
+
+resource "azurerm_role_assignment" "storage_blob_data_owner" {
+  count                = var.storage_data_owners_group_object_id != null ? 1 : 0
+  scope                = azurerm_storage_account.functions.id
+  role_definition_name = "Storage Blob Data Owner"
+  principal_type       = "Group"
+  principal_id         = var.storage_data_owners_group_object_id
 }
 
 # Table Storage for render farm alert aggregation
@@ -68,14 +101,19 @@ resource "azurerm_function_app_flex_consumption" "main" {
   runtime_name    = "python"
   runtime_version = "3.11"
 
-  instance_memory_in_mb  = 512
-  maximum_instance_count = 40
+  instance_memory_in_mb                          = 512
+  maximum_instance_count                         = 40
+  webdeploy_publish_basic_authentication_enabled = var.webdeploy_basic_authentication_enabled
 
   site_config {
+    http2_enabled                          = var.http2_enabled
     application_insights_connection_string = var.app_insights_connection_string
 
-    cors {
-      allowed_origins = ["*"]
+    dynamic "cors" {
+      for_each = length(var.cors_allowed_origins) == 0 ? [] : [var.cors_allowed_origins]
+      content {
+        allowed_origins = cors.value
+      }
     }
   }
 
@@ -90,8 +128,8 @@ resource "azurerm_function_app_flex_consumption" "main" {
 
       # ReportMate API Configuration
       "REPORTMATE_API_URL"    = var.api_base_url
-      "REPORTMATE_PASSPHRASE" = var.client_passphrases
-      "REPORTMATE_API_KEY"    = var.client_passphrases
+      "REPORTMATE_PASSPHRASE" = trimspace(split(",", var.client_passphrases)[0])
+      "REPORTMATE_API_KEY"    = trimspace(split(",", var.client_passphrases)[0])
 
       # Default Teams webhook (optional - set if you want alerts)
       "TEAMS_WEBHOOK_URL" = var.teams_webhook_url
@@ -106,15 +144,42 @@ resource "azurerm_function_app_flex_consumption" "main" {
     },
     # Additional indexed Teams webhooks: TEAMS_WEBHOOK_1, TEAMS_WEBHOOK_2, ...
     { for idx, url in var.teams_webhooks : "TEAMS_WEBHOOK_${idx + 1}" => url },
+    # With no system-assigned identity, DefaultAzureCredential has no default to
+    # fall back to, so name the user-assigned one.
+    local.uses_user_assigned_identity ? { "AZURE_CLIENT_ID" = var.user_assigned_identity.client_id } : {},
     var.additional_app_settings
   )
 
-  # Managed Identity
+  # Managed Identity: system-assigned unless a user-assigned identity is supplied.
   identity {
-    type = "SystemAssigned"
+    type         = local.uses_user_assigned_identity ? "UserAssigned" : "SystemAssigned"
+    identity_ids = local.uses_user_assigned_identity ? [var.user_assigned_identity.id] : null
   }
 
   tags = var.tags
+}
+
+locals {
+  identity_principal_id = (
+    local.uses_user_assigned_identity
+    ? var.user_assigned_identity.principal_id
+    : azurerm_function_app_flex_consumption.main.identity[0].principal_id
+  )
+}
+
+# Key Vault references resolve through the system-assigned identity unless the
+# site says otherwise. The Flex Consumption resource has no argument for it, so
+# set the site property directly.
+resource "azapi_update_resource" "key_vault_reference_identity" {
+  count = local.uses_user_assigned_identity ? 1 : 0
+
+  type        = "Microsoft.Web/sites@2024-04-01"
+  resource_id = azurerm_function_app_flex_consumption.main.id
+  body = {
+    properties = {
+      keyVaultReferenceIdentity = var.user_assigned_identity.id
+    }
+  }
 }
 
 # Grant Functions App access to Key Vault (if provided).
@@ -125,7 +190,7 @@ resource "azurerm_role_assignment" "functions_secrets" {
 
   scope                = var.key_vault_id
   role_definition_name = "Key Vault Secrets User"
-  principal_id         = azurerm_function_app_flex_consumption.main.identity[0].principal_id
+  principal_id         = local.identity_principal_id
   principal_type       = "ServicePrincipal"
 }
 
@@ -135,6 +200,6 @@ resource "azurerm_role_assignment" "functions_external_secrets" {
 
   scope                = each.value
   role_definition_name = "Key Vault Secrets User"
-  principal_id         = azurerm_function_app_flex_consumption.main.identity[0].principal_id
+  principal_id         = local.identity_principal_id
   principal_type       = "ServicePrincipal"
 }

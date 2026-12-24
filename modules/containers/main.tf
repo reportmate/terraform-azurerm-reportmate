@@ -30,7 +30,7 @@ resource "azurerm_container_registry" "acr" {
   resource_group_name = var.resource_group_name
   location            = var.location
   sku                 = "Basic"
-  admin_enabled       = true # Required for maintenance job authentication
+  admin_enabled       = var.acr_admin_enabled
 
   tags = var.tags
 }
@@ -63,7 +63,7 @@ resource "azurerm_container_app_environment" "main" {
 
 # Production Frontend Container App for ReportMate Next.js Web Dashboard
 resource "azurerm_container_app" "frontend_prod_main" {
-  count                        = var.deploy_prod || var.environment == "prod" || var.environment == "both" ? 1 : 0
+  count                        = var.deploy_frontend && (var.deploy_prod || var.environment == "prod" || var.environment == "both") ? 1 : 0
   name                         = var.frontend_container_name
   container_app_environment_id = azurerm_container_app_environment.main.id
   resource_group_name          = var.resource_group_name
@@ -125,11 +125,6 @@ resource "azurerm_container_app" "frontend_prod_main" {
       env {
         name        = "DATABASE_URL"
         secret_name = "db-url"
-      }
-
-      env {
-        name  = "NEXT_PUBLIC_ENABLE_SIGNALR"
-        value = "true"
       }
 
       # Internal API URL for server-side calls (container-to-container within same environment)
@@ -453,6 +448,10 @@ resource "azurerm_role_assignment" "container_acr_push" {
 # =================================================================
 
 # API Functions Container App for ReportMate FastAPI Backend
+locals {
+  api_proxy = var.api_proxy_upstream != ""
+}
+
 resource "azurerm_container_app" "api_functions" {
   name                         = var.api_container_name
   resource_group_name          = var.resource_group_name
@@ -477,7 +476,7 @@ resource "azurerm_container_app" "api_functions" {
       percentage      = 100
     }
 
-    # CORS configuration for browser-side API calls (SignalR negotiate, etc.)
+    # CORS configuration for browser-side API calls
     # Required for frontend to make direct browser requests to API
     # Note: Frontend URL constructed from environment default domain to avoid circular dependency
     cors {
@@ -521,11 +520,6 @@ resource "azurerm_container_app" "api_functions" {
   # conditional on enable_key_vault -- but the exposure being closed here is
   # the resource dump, and that closes either way.
   secret {
-    name  = "events-connection"
-    value = var.web_pubsub_connection
-  }
-
-  secret {
     name  = "client-passphrase"
     value = var.client_passphrases
   }
@@ -539,8 +533,13 @@ resource "azurerm_container_app" "api_functions" {
     container {
       name   = "api"
       image  = var.use_custom_registry ? "${azurerm_container_registry.acr[0].login_server}/${var.api_image_name}:${var.api_image_tag}" : "${var.existing_registry_server}/${var.api_image_name}:${var.api_image_tag}"
-      cpu    = 2.0
-      memory = "4Gi"
+      cpu    = local.api_proxy ? 0.25 : 2.0
+      memory = local.api_proxy ? "0.5Gi" : "4Gi"
+
+      # Proxy mode: the image is Caddy, set by the deploy pipeline, and the
+      # container forwards everything to the upstream with its Host header.
+      command = local.api_proxy ? ["caddy"] : null
+      args    = local.api_proxy ? ["reverse-proxy", "--from", ":8000", "--to", var.api_proxy_upstream, "--change-host-header"] : null
 
       # Database connection from secure secret
       env {
@@ -552,12 +551,6 @@ resource "azurerm_container_app" "api_functions" {
       env {
         name  = "APPLICATIONINSIGHTS_CONNECTION_STRING"
         value = var.app_insights_connection_string
-      }
-
-      # Web PubSub connection for SignalR
-      env {
-        name        = "EVENTS_CONNECTION"
-        secret_name = "events-connection"
       }
 
       # Client passphrase for Windows client authentication

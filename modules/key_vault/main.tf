@@ -53,17 +53,30 @@ resource "azurerm_role_assignment" "managed_identity" {
   role_definition_name = "Key Vault Secrets User"
   principal_id         = var.managed_identity_principal_id
 
-  # Only create this if managed identity principal ID is provided
-  count = var.managed_identity_principal_id != "" && var.managed_identity_principal_id != null ? 1 : 0
+  # Keep resource count known when an identity is being replaced.
+  count = var.enable_managed_identity_access ? 1 : 0
 }
 
-# Grant access to DevOps Resource InfraSec group
+# Grant access to DevOps Resource InfraSec group. Set
+# enable_devops_group_key_vault_admin = false to drop this grant and give people
+# access through key_vault_access_group_object_id instead.
 resource "azurerm_role_assignment" "devops_group" {
-  count                = var.devops_resource_infrasec_group_object_id != null ? 1 : 0
+  count                = var.enable_devops_group_key_vault_admin && var.devops_resource_infrasec_group_object_id != null ? 1 : 0
   scope                = azurerm_key_vault.reportmate.id
   role_definition_name = "Key Vault Administrator"
   principal_type       = "Group"
   principal_id         = var.devops_resource_infrasec_group_object_id
+}
+
+# Optional group of people who read and write the vault's secrets. Secrets
+# Officer covers day-to-day secret work without the right to change the vault's
+# role assignments.
+resource "azurerm_role_assignment" "access_group" {
+  count                = var.key_vault_access_group_object_id != null ? 1 : 0
+  scope                = azurerm_key_vault.reportmate.id
+  role_definition_name = "Key Vault Secrets Officer"
+  principal_type       = "Group"
+  principal_id         = var.key_vault_access_group_object_id
 }
 
 # =================================================================
@@ -268,22 +281,6 @@ resource "azurerm_key_vault_secret" "storage_connection_string" {
 
   tags = merge(var.tags, {
     Purpose = "Azure Storage"
-    Type    = "ConnectionString"
-  })
-
-  depends_on = [azurerm_role_assignment.current_user]
-}
-
-# Web PubSub Connection String
-resource "azurerm_key_vault_secret" "web_pubsub_connection_string" {
-  count        = var.web_pubsub_connection_string != null ? 1 : 0
-  name         = "webpubsub-connection-string"
-  value        = var.web_pubsub_connection_string
-  key_vault_id = azurerm_key_vault.reportmate.id
-  content_type = "Azure Web PubSub connection string for real-time events"
-
-  tags = merge(var.tags, {
-    Purpose = "Real-time Messaging"
     Type    = "ConnectionString"
   })
 

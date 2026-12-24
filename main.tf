@@ -8,6 +8,7 @@ data "azurerm_resource_group" "rg" {
 
 # Database Module
 module "database" {
+  count  = var.enable_database ? 1 : 0
   source = "./modules/database"
 
   resource_group_name = data.azurerm_resource_group.rg.name
@@ -27,6 +28,33 @@ module "database" {
   tags        = var.tags
 }
 
+# With the database retired the API container app has nothing to connect to, so it is
+# only allowed to stay as a proxy to wherever the deployment now runs.
+locals {
+  postgres_fqdn = var.enable_database ? module.database[0].postgres_fqdn : ""
+}
+
+resource "terraform_data" "retired_database_needs_proxy" {
+  count = var.enable_database ? 0 : 1
+
+  lifecycle {
+    precondition {
+      condition     = var.api_proxy_upstream != ""
+      error_message = "enable_database = false needs api_proxy_upstream, or the API container app has no database."
+    }
+  }
+}
+
+moved {
+  from = module.database
+  to   = module.database[0]
+}
+
+moved {
+  from = module.maintenance
+  to   = module.maintenance[0]
+}
+
 # Storage Module
 module "storage" {
   source = "./modules/storage"
@@ -34,23 +62,11 @@ module "storage" {
   resource_group_name = data.azurerm_resource_group.rg.name
   location            = data.azurerm_resource_group.rg.location
 
-  storage_account_name = var.storage_account_name
-  use_exact_name       = true
-  storage_tier         = var.storage_tier
-  storage_replication  = var.storage_replication
-
-  tags = var.tags
-}
-
-# Messaging Module
-module "messaging" {
-  source = "./modules/messaging"
-
-  resource_group_name = data.azurerm_resource_group.rg.name
-  location            = data.azurerm_resource_group.rg.location
-
-  web_pubsub_name = var.web_pubsub_name
-  web_pubsub_sku  = var.web_pubsub_sku
+  storage_account_name          = var.storage_account_name
+  use_exact_name                = true
+  storage_tier                  = var.storage_tier
+  storage_replication           = var.storage_replication
+  storage_sas_expiration_period = var.storage_sas_expiration_period
 
   tags = var.tags
 }
@@ -79,8 +95,12 @@ module "functions" {
   resource_group_name = data.azurerm_resource_group.rg.name
   location            = data.azurerm_resource_group.rg.location
 
-  function_app_name = var.function_app_name
-  sku_name          = var.function_app_sku
+  function_app_name                      = var.function_app_name
+  http2_enabled                          = var.function_app_http2_enabled
+  sku_name                               = var.function_app_sku
+  cors_allowed_origins                   = var.function_app_cors_allowed_origins
+  webdeploy_basic_authentication_enabled = var.function_app_webdeploy_basic_authentication_enabled
+  storage_sas_expiration_period          = var.storage_sas_expiration_period
 
   # API Configuration
   api_base_url       = var.api_base_url_override != "" ? var.api_base_url_override : module.containers.api_url
@@ -102,26 +122,34 @@ module "functions" {
   # Vaults owned by another stack that this app's identity must read from.
   external_secret_vault_ids = var.function_app_external_secret_vault_ids
 
-  tags = var.tags
+  user_assigned_identity = var.function_app_use_managed_identity ? {
+    id           = module.identity.managed_identity_id
+    client_id    = module.identity.managed_identity_client_id
+    principal_id = module.identity.managed_identity_principal_id
+  } : null
 
-  depends_on = [module.monitoring, module.containers]
+  # Blob data access for the deployment's administrators group.
+  storage_data_owners_group_object_id = var.devops_resource_infrasec_group_object_id
+
+  tags = var.tags
 }
 
 # Maintenance Module - Automated Database Cleanup
 module "maintenance" {
+  count  = var.enable_database ? 1 : 0
   source = "./modules/maintenance"
 
   resource_group_name          = data.azurerm_resource_group.rg.name
   location                     = data.azurerm_resource_group.rg.location
   container_app_environment_id = module.containers.container_app_environment_id
 
-  # ACR credentials
-  acr_login_server   = module.containers.acr_login_server
-  acr_admin_username = module.containers.acr_admin_username
-  acr_admin_password = module.containers.acr_admin_password
+  acr_login_server    = module.containers.acr_login_server
+  managed_identity_id = module.identity.managed_identity_id
 
   # Database connection
-  db_host     = module.database.postgres_fqdn
+  db_host     = local.postgres_fqdn
+  db_user     = var.db_username
+  db_name     = var.db_name
   db_password = var.db_password
 
   # Configuration
@@ -137,12 +165,13 @@ module "identity" {
   location            = data.azurerm_resource_group.rg.location
 
   managed_identity_name         = var.managed_identity_name
+  existing_managed_identity_id  = var.existing_managed_identity_id
+  create_managed_identity       = coalesce(var.create_managed_identity, var.existing_managed_identity_id == null)
   enable_pipeline_permissions   = var.enable_pipeline_permissions
   pipeline_service_principal_id = var.pipeline_service_principal_id
 
   # Dependencies
   storage_account_id = module.storage.storage_account_id
-  web_pubsub_id      = module.messaging.web_pubsub_id
   app_insights_id    = module.monitoring.app_insights_id
 
   tags = var.tags
@@ -192,9 +221,10 @@ module "auth" {
   require_email_verification = var.require_email_verification
 
   # Secret Management (if Key Vault is enabled)
-  enable_key_vault     = var.enable_key_vault
-  key_vault_id         = var.enable_key_vault ? module.key_vault[0].key_vault_id : null
-  client_secret_expiry = var.auth_client_secret_expiry
+  enable_key_vault        = var.enable_key_vault
+  key_vault_id            = var.enable_key_vault ? module.key_vault[0].key_vault_id : null
+  client_secret_expiry    = var.auth_client_secret_expiry
+  secret_rotation_version = var.auth_secret_rotation_version
 
   # Environment and Tagging
   environment  = var.environment
@@ -217,10 +247,15 @@ module "key_vault" {
   environment    = var.environment
 
   # Grant access to managed identity
-  managed_identity_principal_id = module.identity.managed_identity_principal_id
+  managed_identity_principal_id  = module.identity.managed_identity_principal_id
+  enable_managed_identity_access = true
 
   # Grant access to DevOps Resource InfraSec group
   devops_resource_infrasec_group_object_id = var.devops_resource_infrasec_group_object_id
+  enable_devops_group_key_vault_admin      = var.enable_devops_group_key_vault_admin
+
+  # Optional group of people who read and write the vault's secrets
+  key_vault_access_group_object_id = var.key_vault_access_group_object_id
 
   # Sensitive secrets to store in Key Vault
   db_password          = var.db_password
@@ -238,7 +273,6 @@ module "key_vault" {
   # Azure Service Connection Strings (for backup/portability)
   # Note: These are from modules that key_vault doesn't depend on
   storage_connection_string      = module.storage.storage_connection_string
-  web_pubsub_connection_string   = module.messaging.web_pubsub_connection_string
   app_insights_connection_string = module.monitoring.app_insights_connection_string
 
   # URLs are NOT stored here to avoid circular dependencies
@@ -246,7 +280,7 @@ module "key_vault" {
 
   tags = var.tags
 
-  depends_on = [module.storage, module.messaging, module.monitoring]
+  depends_on = [module.storage, module.monitoring]
 }
 
 # Containers Module
@@ -258,6 +292,7 @@ module "containers" {
 
   container_registry_name    = var.container_registry_name
   use_custom_registry        = var.use_custom_registry
+  acr_admin_enabled          = var.acr_admin_enabled
   existing_registry_server   = var.existing_registry_server
   container_environment_name = var.container_environment_name
   container_image            = var.container_image
@@ -266,6 +301,7 @@ module "containers" {
   environment                = var.environment
   deploy_dev                 = var.deploy_dev
   deploy_prod                = var.deploy_prod
+  deploy_frontend            = var.deploy_frontend
 
   # Container naming
   frontend_container_name = var.frontend_container_name
@@ -277,24 +313,22 @@ module "containers" {
   managed_identity_id            = module.identity.managed_identity_id
   managed_identity_principal_id  = module.identity.managed_identity_principal_id
   managed_identity_client_id     = module.identity.managed_identity_client_id
-  database_url                   = "postgresql://${var.db_username}:${urlencode(var.db_password)}@${module.database.postgres_fqdn}:5432/${var.db_name}?sslmode=require"
+  database_url                   = "postgresql://${var.db_username}:${urlencode(var.db_password)}@${local.postgres_fqdn}:5432/${var.db_name}?sslmode=require"
   app_insights_connection_string = module.monitoring.app_insights_connection_string
   log_analytics_workspace_id     = module.monitoring.log_analytics_id
 
   # Database parameters (required by current module interface)
-  database_host     = module.database.postgres_fqdn
+  database_host     = local.postgres_fqdn
   database_name     = var.db_name
   database_username = var.db_username
   database_password = var.db_password
-
-  # Web PubSub connection
-  web_pubsub_connection = module.messaging.web_pubsub_connection_string
 
   # Database connection pool budget (bounded against db_max_connections)
   api_db_pool_max    = var.api_db_pool_max
   api_db_pool_min    = var.api_db_pool_min
   api_min_replicas   = var.api_min_replicas
   api_max_replicas   = var.api_max_replicas
+  api_proxy_upstream = var.api_proxy_upstream
   db_max_connections = var.db_max_connections
 
   # Client authentication
@@ -340,8 +374,10 @@ module "networking" {
   environment        = var.environment
 
   # Dependencies
-  frontend_fqdn    = module.containers.frontend_fqdn
+  frontend_fqdn    = var.frontdoor_origin_fqdn != "" ? var.frontdoor_origin_fqdn : module.containers.frontend_fqdn
   api_app_hostname = module.containers.api_fqdn
+
+  origin_certificate_check = var.frontdoor_origin_fqdn != ""
 
   tags = var.tags
 }

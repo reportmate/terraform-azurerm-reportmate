@@ -15,6 +15,13 @@ variable "container_registry_name" {
   description = "Name of the Azure Container Registry (will be made globally unique)"
 }
 
+variable "acr_admin_enabled" {
+  description = "Enable the local admin account on a registry created by this module. Set false when all clients use Entra for registry authentication."
+  type        = bool
+  default     = true
+  nullable    = false
+}
+
 variable "use_custom_registry" {
   type        = bool
   description = "Whether to use a custom container registry instead of official images"
@@ -37,6 +44,12 @@ variable "deploy_dev" {
   type        = bool
   description = "Deploy development environment"
   default     = false
+}
+
+variable "deploy_frontend" {
+  type        = bool
+  description = "Create the web dashboard container app"
+  default     = true
 }
 
 variable "deploy_prod" {
@@ -162,12 +175,6 @@ variable "database_username" {
 variable "database_password" {
   type        = string
   description = "Database password"
-  sensitive   = true
-}
-
-variable "web_pubsub_connection" {
-  type        = string
-  description = "Web PubSub connection string"
   sensitive   = true
 }
 
@@ -318,4 +325,10 @@ variable "db_connection_reserve" {
   type        = number
   description = "Connections held back from the API pools for superuser, autovacuum, migrations, and ad-hoc admin access."
   default     = 15
+}
+
+variable "api_proxy_upstream" {
+  type        = string
+  description = "When set, the API container runs as a reverse proxy to this URL."
+  default     = ""
 }

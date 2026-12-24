@@ -61,6 +61,18 @@ variable "devops_resource_infrasec_group_object_id" {
   default     = null
 }
 
+variable "enable_devops_group_key_vault_admin" {
+  description = "Grant devops_resource_infrasec_group_object_id Key Vault Administrator on the vault"
+  type        = bool
+  default     = true
+}
+
+variable "key_vault_access_group_object_id" {
+  description = "Object ID of a group granted Key Vault Secrets Officer on the vault (optional)"
+  type        = string
+  default     = null
+}
+
 variable "tags" {
   description = "Tags to apply to resources"
   type        = map(string)
@@ -129,13 +141,6 @@ variable "nextauth_secret" {
 
 variable "storage_connection_string" {
   description = "Azure Storage Account connection string (optional)"
-  type        = string
-  default     = null
-  sensitive   = true
-}
-
-variable "web_pubsub_connection_string" {
-  description = "Azure Web PubSub connection string (optional)"
   type        = string
   default     = null
   sensitive   = true
@@ -242,4 +247,10 @@ variable "kiosk_tokens" {
   type        = string
   default     = ""
   sensitive   = true
+}
+
+variable "enable_managed_identity_access" {
+  description = "Create a vault secrets reader grant for the supplied managed identity"
+  type        = bool
+  default     = false
 }

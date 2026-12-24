@@ -8,10 +8,30 @@ variable "location" {
   type        = string
 }
 
+variable "http2_enabled" {
+  description = "Allow clients to negotiate HTTP/2 with the Function App frontend."
+  type        = bool
+  default     = false
+}
+
 variable "function_app_name" {
   description = "Name of the Azure Functions App"
   type        = string
   default     = "reportmate-functions"
+}
+
+variable "cors_allowed_origins" {
+  description = "Browser origins allowed by the Function App. An empty list disables cross-origin browser access."
+  type        = list(string)
+  default     = ["*"]
+  nullable    = false
+}
+
+variable "webdeploy_basic_authentication_enabled" {
+  description = "Allow Basic authentication for Function App SCM publishing."
+  type        = bool
+  default     = true
+  nullable    = false
 }
 
 variable "sku_name" {
@@ -97,4 +117,36 @@ variable "external_secret_vault_ids" {
   EOT
   type        = list(string)
   default     = []
+}
+
+variable "storage_data_owners_group_object_id" {
+  description = <<-EOT
+    Object ID of an Entra group granted Storage Blob Data Contributor and Storage
+    Blob Data Owner on the Function App's storage account, so the people who
+    administer the deployment can read and repair its blob data without a
+    portal-side grant. Null grants nothing.
+  EOT
+  type        = string
+  default     = null
+}
+
+variable "user_assigned_identity" {
+  description = <<-EOT
+    A user-assigned managed identity for the Function App to run as, in place of a
+    system-assigned one. When set, the app gets this identity only, AZURE_CLIENT_ID
+    names it for DefaultAzureCredential, Key Vault references resolve through it,
+    and the Key Vault grants below go to it. Null keeps a system-assigned identity.
+  EOT
+  type = object({
+    id           = string
+    client_id    = string
+    principal_id = string
+  })
+  default = null
+}
+
+variable "storage_sas_expiration_period" {
+  description = "SAS validity period in d.hh:mm:ss format. Longer requests are logged. Null leaves the policy unconfigured."
+  type        = string
+  default     = null
 }

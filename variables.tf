@@ -143,19 +143,6 @@ variable "storage_replication" {
   default     = "LRS"
 }
 
-# Messaging Configuration
-variable "web_pubsub_name" {
-  type        = string
-  description = "Name of the Web PubSub service"
-  default     = "reportmate-signalr"
-}
-
-variable "web_pubsub_sku" {
-  type        = string
-  description = "Web PubSub SKU"
-  default     = "Standard_S1"
-}
-
 # Monitoring Configuration
 variable "app_insights_name" {
   type        = string
@@ -188,6 +175,12 @@ variable "app_insights_daily_cap" {
 }
 
 # Functions Configuration
+variable "function_app_http2_enabled" {
+  description = "Allow clients to negotiate HTTP/2 with the Function App frontend."
+  type        = bool
+  default     = false
+}
+
 variable "function_app_name" {
   type        = string
   description = "Name of the Azure Functions App"
@@ -198,6 +191,20 @@ variable "function_app_sku" {
   type        = string
   description = "App Service Plan SKU for the Functions App. The functions module deploys a Flex Consumption function app, so FC1 is the supported configuration; other tiers are accepted by the module but are not used by this root module."
   default     = "FC1"
+}
+
+variable "function_app_cors_allowed_origins" {
+  description = "Browser origins allowed by the Function App. Set an empty list for an app with only non-browser clients."
+  type        = list(string)
+  default     = ["*"]
+  nullable    = false
+}
+
+variable "function_app_webdeploy_basic_authentication_enabled" {
+  description = "Allow Basic authentication for Function App SCM publishing."
+  type        = bool
+  default     = true
+  nullable    = false
 }
 
 variable "enable_functions" {
@@ -218,6 +225,17 @@ variable "teams_webhooks" {
   description = "Additional Teams webhook URLs, exposed to functions as TEAMS_WEBHOOK_1, TEAMS_WEBHOOK_2, ... The index-to-purpose mapping is documented privately alongside the function code that consumes them."
   default     = []
   sensitive   = true
+}
+
+variable "function_app_use_managed_identity" {
+  type        = bool
+  default     = false
+  description = <<-EOT
+    Run the Function App as the deployment's user-assigned managed identity (the
+    one the container apps use) instead of a system-assigned identity of its own.
+    The identity then needs whatever the functions read, including any Key Vault
+    secret referenced from function_app_additional_settings.
+  EOT
 }
 
 variable "function_app_external_secret_vault_ids" {
@@ -261,8 +279,31 @@ variable "api_base_url_override" {
 # Identity Configuration
 variable "managed_identity_name" {
   type        = string
-  description = "Name of the user-assigned managed identity"
+  description = "Name of the user-assigned managed identity the module creates"
   default     = "reportmate-identity"
+}
+
+variable "existing_managed_identity_id" {
+  type        = string
+  description = <<-EOT
+    Resource ID of an existing user-assigned managed identity for the container
+    apps and the maintenance job to run as, instead of one this module creates.
+    The module still grants it the storage, monitoring, registry and Key Vault
+    roles the services need, and the identity running Terraform needs
+    Managed Identity Operator on it to attach it.
+  EOT
+  default     = null
+}
+
+variable "create_managed_identity" {
+  type        = bool
+  description = <<-EOT
+    Whether to create the module's own managed identity. Defaults to creating it
+    only when existing_managed_identity_id is unset. Set it to true alongside
+    existing_managed_identity_id to keep a previously created identity while the
+    services move to the existing one, then drop it to remove that identity.
+  EOT
+  default     = null
 }
 
 variable "enable_pipeline_permissions" {
@@ -281,6 +322,13 @@ variable "pipeline_service_principal_id" {
 variable "container_registry_name" {
   type        = string
   description = "Name of the Azure Container Registry (will be made globally unique)"
+}
+
+variable "acr_admin_enabled" {
+  description = "Enable the local admin account on a registry created by this module. Set false when all clients use Entra for registry authentication."
+  type        = bool
+  default     = true
+  nullable    = false
 }
 
 variable "use_custom_registry" {
@@ -521,6 +569,18 @@ variable "devops_resource_infrasec_group_object_id" {
   description = "Object ID of the DevOps Resource Infrastructure Security group"
 }
 
+variable "enable_devops_group_key_vault_admin" {
+  type        = bool
+  description = "Grant devops_resource_infrasec_group_object_id Key Vault Administrator on the Key Vault"
+  default     = true
+}
+
+variable "key_vault_access_group_object_id" {
+  type        = string
+  description = "Object ID of a group granted Key Vault Secrets Officer on the Key Vault (optional)"
+  default     = null
+}
+
 # API Image Configuration
 variable "frontend_image_tag" {
   type        = string
@@ -579,4 +639,65 @@ variable "oidc_admin_principal_ids" {
   type        = list(string)
   description = "Entra object IDs granted the ReportMate.Admin API role (full access)."
   default     = []
+}
+variable "auth_secret_rotation_version" {
+  description = "Change this version to replace the web application's Entra client credential"
+  type        = string
+  default     = "initial"
+}
+
+# Retiring the Azure hosting once the deployment runs elsewhere. Both stay true for a
+# deployment that runs here.
+#
+# enable_database = false removes the PostgreSQL server and the maintenance job that
+# cleans it. It needs api_proxy_upstream, so the API container app has somewhere to go.
+#
+# deploy_frontend = false removes the web container app; Front Door then has to point
+# at frontdoor_origin_fqdn.
+variable "enable_database" {
+  type        = bool
+  description = "Create the PostgreSQL server and its maintenance job."
+  default     = true
+}
+
+variable "deploy_frontend" {
+  type        = bool
+  description = "Create the web dashboard container app."
+  default     = true
+}
+
+# Moving the deployment to another host while keeping its public names.
+#
+# frontdoor_origin_fqdn points the Front Door origin somewhere other than the web
+# container app, so the custom domain serves a dashboard hosted elsewhere.
+#
+# api_proxy_upstream turns the API container app into a reverse proxy to that URL.
+# Clients configured with the container app's own hostname keep working while they are
+# repointed. The deploy pipeline sets the proxy image (Caddy), since it owns the image tag.
+variable "frontdoor_origin_fqdn" {
+  type        = string
+  description = "Front Door origin host name. Empty uses the web container app."
+  default     = ""
+
+  validation {
+    condition     = var.frontdoor_origin_fqdn == "" || can(regex("^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$", var.frontdoor_origin_fqdn))
+    error_message = "frontdoor_origin_fqdn must be a bare host name, with no scheme, port or path."
+  }
+}
+
+variable "api_proxy_upstream" {
+  type        = string
+  description = "When set (https://host), the API container app only proxies to this URL."
+  default     = ""
+
+  validation {
+    condition     = var.api_proxy_upstream == "" || startswith(var.api_proxy_upstream, "https://")
+    error_message = "api_proxy_upstream must be an https:// URL."
+  }
+}
+
+variable "storage_sas_expiration_period" {
+  description = "SAS validity period for the ingestion and Functions accounts in d.hh:mm:ss format. Longer requests are logged. Null leaves the policies unconfigured."
+  type        = string
+  default     = null
 }
