@@ -76,3 +76,27 @@ run "unknown_log_level_is_refused" {
 
   expect_failures = [var.api_log_level]
 }
+
+run "sign_in_settings_reach_the_dashboard" {
+  command = plan
+
+  module {
+    source = "./modules/containers"
+  }
+
+  variables {
+    auth_providers        = ["azure-ad", "google"]
+    default_auth_provider = "google"
+    allowed_domains       = "example.com"
+    deploy_frontend       = true
+    deploy_prod           = true
+  }
+
+  assert {
+    condition = alltrue([
+      for pair in ["AUTH_PROVIDERS=azure-ad,google", "DEFAULT_AUTH_PROVIDER=google", "ALLOWED_DOMAINS=example.com"] :
+      contains([for e in azurerm_container_app.frontend_prod_main[0].template[0].container[0].env : "${e.name}=${coalesce(e.value, "-")}"], pair)
+    ])
+    error_message = "auth_providers, default_auth_provider and allowed_domains must reach the dashboard container."
+  }
+}

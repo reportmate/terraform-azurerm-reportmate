@@ -108,10 +108,10 @@ resource "azurerm_key_vault_access_policy" "app" {
 
 ```hcl
 # terraform.tfvars
-allowed_auth_domains = ["yourdomain.com"]
+allowed_domains = "yourdomain.com"
 ```
 
-This prevents external users from authenticating even if they have your Azure AD app ID.
+The list is passed to the dashboard as `ALLOWED_DOMAINS`. To limit who can sign in, keep `auth_sign_in_audience` at `AzureADMyOrg` and require assignment on the enterprise application.
 
 ### Multi-Factor Authentication (MFA)
 

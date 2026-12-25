@@ -38,7 +38,6 @@ infrastructure/azure/
 │   ├── networking/         # Front Door module
 │   └── storage/            # Azure Storage module
 ├── scripts/                # Deployment and utility scripts
-├── schemas/                # Database schemas and migrations
 ├── pipelines/              # CI/CD pipeline definitions
 └── wiki/                   # Detailed documentation and guides
 ```
@@ -111,14 +110,9 @@ terraform plan -out=tfplan
 terraform apply tfplan
 ```
 
-**4. Initialize Database:**
-```powershell
-# Via API endpoint (recommended)
-curl "https://reportmate-functions-api.<your-subdomain>.azurecontainerapps.io/api/init-db?init=true"
+**4. Database:**
 
-# Or manually via psql
-psql "postgresql://reportmate:PASSWORD@<postgres-server>.postgres.database.azure.com:5432/reportmate?sslmode=require" -f schemas/modular-database-schema.sql
-```
+There is nothing to run. The API creates and upgrades its own tables when it starts ([`alembic/versions`](https://github.com/reportmate/reportmate-api/tree/main/alembic/versions) in reportmate-api), so deploy an API image that includes revision `0014`. A database that already has the tables keeps them as they are. To add columns missing from tables created by an older version of this repository, run the idempotent [`init.sql`](https://github.com/reportmate/selfhosted-docker-reportmate/blob/main/schema/init.sql) from the self-hosted stack against it. `/api/v1/health` reports `migrations` as `failed` if the upgrade did not finish.
 
 ## Scripts and Pipelines
 

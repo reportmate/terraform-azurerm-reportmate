@@ -212,12 +212,12 @@ resource "azurerm_container_app" "frontend_prod_main" {
 
       env {
         name  = "AUTH_PROVIDERS"
-        value = "azure-ad"
+        value = join(",", var.auth_providers)
       }
 
       env {
         name  = "DEFAULT_AUTH_PROVIDER"
-        value = "azure-ad"
+        value = var.default_auth_provider
       }
 
       env {

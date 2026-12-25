@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Run the cleanup-builtin-windows-accounts.sql against the production database.
+Remove built-in Windows accounts from the stored identity data.
 Fetches DB credentials from environment variables or Key Vault.
 
 Usage:
