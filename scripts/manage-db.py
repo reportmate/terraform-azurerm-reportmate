@@ -589,7 +589,7 @@ def main():
         epilog="""
 Examples:
   # Apply SQL file
-  python manage-db.py --apply schemas/004-performance-indexes.sql
+  python manage-db.py --apply path/to/change.sql
 
   # Show database statistics
   python manage-db.py --stats

@@ -8,7 +8,6 @@ This module deploys ReportMate's hosted service on Azure. It provisions the Post
 - [Input variables](../variables.tf) and [example values](../terraform.tfvars.example)
 - [Backend configuration example](../backend.tf.example)
 - [Sample deploy and plan pipelines](../pipelines/README.md)
-- [Database schemas and migrations](../schemas/README.md)
 
 ## Architecture
 
@@ -26,7 +25,7 @@ Each module owns one part of the service:
 
 The API image is built by the `reportmate-api` repository and the dashboard image by `reportmate-app-web`. The [sample deploy pipeline](../pipelines/deploy.azure-pipelines.yaml) mirrors both images from GitHub Container Registry into the deployment's registry, applies Terraform and rolls both container apps; adapt its variables to your environment.
 
-Database structure is versioned as numbered SQL files in [schemas](../schemas), with a complete schema for fresh installs and incremental migrations for existing databases.
+The API creates and upgrades the database schema itself, with the Alembic revisions in [reportmate-api](https://github.com/reportmate/reportmate-api/tree/main/alembic/versions).
 
 ## Development and verification
 
