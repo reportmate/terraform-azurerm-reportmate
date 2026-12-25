@@ -31,7 +31,7 @@ variable "use_custom_registry" {
 variable "container_image" {
   type        = string
   description = "Container image to deploy"
-  default     = "ghcr.io/reportmate/reportmate-app-web:latest"
+  default     = "ghcr.io/reportmate/web:latest"
 }
 
 variable "environment" {

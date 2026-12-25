@@ -225,7 +225,7 @@ ReportMate uses Azure Container Apps for both API and frontend:
 - **Deployment**: [deploy pipeline sample](./pipelines/deploy.azure-pipelines.yaml)
 
 ### Frontend Container
-- **Image**: `ghcr.io/reportmate/reportmate-app-web:latest` (default)
+- **Image**: `ghcr.io/reportmate/web:latest` (default)
 - **Registry**: GitHub Container Registry or custom ACR
 - **Deployment**: [deploy pipeline sample](./pipelines/deploy.azure-pipelines.yaml)
 
@@ -256,7 +256,7 @@ module "reportmate" {
   custom_domain_name   = "reportmate.yourdomain.com"
   
   # Container image (defaults to official ReportMate image)
-  container_image = "ghcr.io/reportmate/reportmate-app-web:latest"
+  container_image = "ghcr.io/reportmate/web:latest"
 }
 ```
 
@@ -291,7 +291,7 @@ terraform {
 |------|------|---------|-------------|
 | `db_username` | `string` | `"reportmate"` | PostgreSQL administrator username |
 | `db_name` | `string` | `"reportmate"` | Name of the PostgreSQL database |
-| `container_image` | `string` | `"ghcr.io/reportmate/reportmate-app-web:latest"` | Container image for web app |
+| `container_image` | `string` | `"ghcr.io/reportmate/web:latest"` | Container image for web app |
 | `enable_custom_domain` | `bool` | `false` | Enable custom domain with Azure Front Door |
 | `custom_domain_name` | `string` | `""` | Custom domain name |
 | `environment` | `string` | `"prod"` | Deployment environment (dev, prod) |

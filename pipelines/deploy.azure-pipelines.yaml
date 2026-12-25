@@ -60,7 +60,7 @@ variables:
   - name: apiRepo
     value: 'reportmate-api'
   - name: frontendGhcrImage
-    value: 'ghcr.io/reportmate/reportmate-app-web'
+    value: 'ghcr.io/reportmate/web'
   - name: apiGhcrImage
     value: 'ghcr.io/reportmate/reportmate-api'
   # Leave empty for a normal deployment. When the var file sets api_proxy_upstream,
