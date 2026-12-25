@@ -39,7 +39,7 @@ custom_domain_name   = ""  # e.g., "reportmate.yourdomain.com"
 # Container Configuration
 # Uses the official ReportMate web application container from GitHub Container Registry
 # This provides the complete Next.js frontend out of the box
-container_image = "ghcr.io/reportmate/reportmate-app-web:latest"
+container_image = "ghcr.io/reportmate/web:latest"
 
 # Alternative: Use Azure Container Registry (requires building your own image)
 # container_registry_name = "mycompanyacr"

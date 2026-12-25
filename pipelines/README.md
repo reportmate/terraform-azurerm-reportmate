@@ -11,7 +11,7 @@ These are sample Azure DevOps pipelines derived from a working production deploy
 
 1. **Plan stage** - fails unless the run is on `refs/heads/main`, validates both image tags against `^[A-Za-z0-9._-]{1,128}$` (and rejects `latest`), and prints the Terraform plan for review.
 2. **Approval** - the Deploy stage is a deployment job against the `reportmate-production` environment, so it waits for that environment's approvals and checks.
-3. **Mirror images** - `az acr import` copies the requested release tags of `ghcr.io/reportmate/reportmate-app-web` and `ghcr.io/reportmate/reportmate-api` into your registry as `<tag>-<build-id>`. Nothing is overwritten and no `:latest` tag is written.
+3. **Mirror images** - `az acr import` copies the requested release tags of `ghcr.io/reportmate/web` and `ghcr.io/reportmate/reportmate-api` into your registry as `<tag>-<build-id>`. Nothing is overwritten and no `:latest` tag is written.
 4. **Terraform apply** - re-plans and applies with the new image tags.
 5. **Roll container apps** - the containers module ignores image changes on purpose, so the pipeline pushes the new tags with `az containerapp update`.
 6. **Health checks** - polls the API `/api/v1/health` endpoint, purges Front Door and polls the custom domain.

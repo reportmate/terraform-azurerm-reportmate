@@ -398,7 +398,7 @@ variable "api_image_name" {
 variable "container_image" {
   type        = string
   description = "Container image to deploy for the web application"
-  default     = "ghcr.io/reportmate/reportmate-app-web:latest"
+  default     = "ghcr.io/reportmate/web:latest"
 }
 
 variable "allowed_domains" {
