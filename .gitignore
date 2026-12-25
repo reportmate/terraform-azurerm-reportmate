@@ -394,8 +394,6 @@ scratch.md
 !LICENSE
 
 # Include schema files
-!schemas/*.sql
-!schemas/*.prisma
 
 # Git worktrees live inside the repo
 /.worktrees/
