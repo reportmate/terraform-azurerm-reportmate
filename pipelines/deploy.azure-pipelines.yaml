@@ -63,6 +63,13 @@ variables:
     value: 'ghcr.io/reportmate/reportmate-app-web'
   - name: apiGhcrImage
     value: 'ghcr.io/reportmate/reportmate-api'
+  # Leave empty for a normal deployment. When the var file sets api_proxy_upstream,
+  # the API container app runs `caddy reverse-proxy`, so it needs a Caddy image:
+  # set this to an explicit one, e.g. 'docker.io/library/caddy:2.10'. It is mirrored
+  # to apiRepo under the run's API tag, which is what Terraform and the roll use.
+  - name: apiProxyImage
+    value: ''
+  # Set to '' when deploy_frontend = false, as there is no web container app to roll.
   - name: frontendContainerApp
     value: 'reportmate-web-app-prod'
   - name: apiContainerApp
@@ -182,8 +189,9 @@ stages:
                       az acr import --name "$(registry)" \
                         --source "$(frontendGhcrImage):${FRONTEND_SOURCE_TAG}" \
                         --image "$(frontendRepo):${FRONTEND_SOURCE_TAG}-${BUILD_BUILDID}"
+                      API_SOURCE="$(apiProxyImage)"
                       az acr import --name "$(registry)" \
-                        --source "$(apiGhcrImage):${API_SOURCE_TAG}" \
+                        --source "${API_SOURCE:-$(apiGhcrImage):${API_SOURCE_TAG}}" \
                         --image "$(apiRepo):${API_SOURCE_TAG}-${BUILD_BUILDID}"
                   env:
                     FRONTEND_SOURCE_TAG: ${{ parameters.frontendSourceTag }}
@@ -237,10 +245,12 @@ stages:
                     scriptLocation: inlineScript
                     inlineScript: |
                       set -euo pipefail
-                      az containerapp update \
-                        --name "$(frontendContainerApp)" \
-                        --resource-group "$(resourceGroup)" \
-                        --image "$(registry).azurecr.io/$(frontendRepo):${FRONTEND_SOURCE_TAG}-${BUILD_BUILDID}"
+                      if [ -n "$(frontendContainerApp)" ]; then
+                        az containerapp update \
+                          --name "$(frontendContainerApp)" \
+                          --resource-group "$(resourceGroup)" \
+                          --image "$(registry).azurecr.io/$(frontendRepo):${FRONTEND_SOURCE_TAG}-${BUILD_BUILDID}"
+                      fi
                       az containerapp update \
                         --name "$(apiContainerApp)" \
                         --resource-group "$(resourceGroup)" \

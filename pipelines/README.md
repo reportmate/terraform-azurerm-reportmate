@@ -27,6 +27,7 @@ The image tags are runtime parameters with no default: every run names explicit 
 5. Create the non-secret var file the pipelines read (`reportmate.prod.tfvars` by default), starting from [`terraform.tfvars.example`](../terraform.tfvars.example). This repository ignores `*.tfvars`, so in your own private repository either un-ignore that one file or keep it in a secure file.
 6. Edit the `variables` block in each YAML: service connection names, resource group, registry, container app names, API URL, Front Door names, custom domain and Terraform backend.
 7. Create one pipeline per YAML in Azure DevOps. To gate pull requests, add a build-validation branch policy on `main` that runs the plan pipeline; Azure Repos ignores YAML `pr` triggers.
+8. Only for proxy mode (`api_proxy_upstream` set): set `apiProxyImage` to an explicit Caddy image, and set `frontendContainerApp` to `''` if `deploy_frontend = false`.
 
 Never enable secrets or the deploy connection for builds of forks. With placeholder secrets, the pull request plan can show Key Vault secrets as changing; review the deploy pipeline's Plan stage for the real diff.
 

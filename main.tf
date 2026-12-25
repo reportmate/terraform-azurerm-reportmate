@@ -177,18 +177,38 @@ module "identity" {
   tags = var.tags
 }
 
+# The sign-in URLs come from the custom domain or the web container app. With neither
+# there is no host to register in Entra ID. The .invalid name only keeps the provider's
+# URL checks quiet so the precondition below is the one error; it is never applied.
+locals {
+  sign_in_base_url = var.enable_custom_domain && var.custom_domain_name != "" ? "https://${var.custom_domain_name}" : (
+    var.deploy_frontend ? module.containers.frontend_url : "https://no-dashboard-url.invalid"
+  )
+}
+
+resource "terraform_data" "frontend_url_needed" {
+  count = var.deploy_frontend ? 0 : 1
+
+  lifecycle {
+    precondition {
+      condition     = var.enable_custom_domain && var.custom_domain_name != ""
+      error_message = "deploy_frontend = false needs enable_custom_domain = true and custom_domain_name, or there is no dashboard URL for sign-in."
+    }
+  }
+}
+
 # Authentication Module
 module "auth" {
   source = "./modules/auth"
 
   # Application Configuration
   app_display_name = "ReportMate${var.environment != "prod" ? " (${title(var.environment)})" : ""}"
-  homepage_url     = var.enable_custom_domain && var.custom_domain_name != "" ? "https://${var.custom_domain_name}" : module.containers.frontend_url
-  logout_url       = var.enable_custom_domain && var.custom_domain_name != "" ? "https://${var.custom_domain_name}/auth/signout" : "${module.containers.frontend_url}/auth/signout"
+  homepage_url     = local.sign_in_base_url
+  logout_url       = "${local.sign_in_base_url}/auth/signout"
   # OAuth Configuration
   redirect_uris = concat([
     # Production/Custom domain URLs
-    var.enable_custom_domain && var.custom_domain_name != "" ? "https://${var.custom_domain_name}/api/auth/callback/azure-ad" : "${module.containers.frontend_url}/api/auth/callback/azure-ad"
+    "${local.sign_in_base_url}/api/auth/callback/azure-ad"
     ], var.environment != "prod" ? [
     # Development URLs for non-prod environments
     "http://localhost:3000/api/auth/callback/azure-ad"

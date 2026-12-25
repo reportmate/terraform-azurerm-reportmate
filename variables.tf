@@ -688,7 +688,8 @@ variable "auth_secret_rotation_version" {
 # cleans it. It needs api_proxy_upstream, so the API container app has somewhere to go.
 #
 # deploy_frontend = false removes the web container app; Front Door then has to point
-# at frontdoor_origin_fqdn.
+# at frontdoor_origin_fqdn. It also needs enable_custom_domain and custom_domain_name,
+# because the sign-in URLs are built from that name.
 variable "enable_database" {
   type        = bool
   description = "Create the PostgreSQL server and its maintenance job."
