@@ -217,7 +217,7 @@ module "auth" {
   # Authentication Configuration
   auth_providers             = var.auth_providers
   default_auth_provider      = var.default_auth_provider
-  allowed_domains            = var.allowed_auth_domains
+  allowed_domains            = [for domain in split(",", var.allowed_domains) : trimspace(domain)]
   require_email_verification = var.require_email_verification
 
   # Secret Management (if Key Vault is enabled)
@@ -339,6 +339,11 @@ module "containers" {
   api_internal_secret = var.api_internal_secret
   kiosk_tokens        = var.kiosk_tokens
   allowed_domains     = var.allowed_domains
+
+  # Dashboard sign-in providers
+  # The dashboard has no "credentials" sign-in, so it is not passed on.
+  auth_providers        = length(setsubtract(var.auth_providers, ["credentials"])) > 0 ? [for p in var.auth_providers : p if p != "credentials"] : ["azure-ad"]
+  default_auth_provider = var.default_auth_provider == "credentials" ? "azure-ad" : var.default_auth_provider
 
   # OIDC bearer auth env for the API container (issuer/audience come from the auth module)
   enable_oidc_auth = var.enable_oidc_api

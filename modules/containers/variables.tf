@@ -237,6 +237,18 @@ variable "allowed_domains" {
   default     = ""
 }
 
+variable "auth_providers" {
+  type        = list(string)
+  description = "Sign-in providers the dashboard enables"
+  default     = ["azure-ad"]
+}
+
+variable "default_auth_provider" {
+  type        = string
+  description = "Sign-in provider the dashboard offers first"
+  default     = "azure-ad"
+}
+
 # Default site URL (used when custom domain is not enabled)
 # This should be set to the Container App's expected FQDN pattern or a fallback URL
 variable "default_site_url" {

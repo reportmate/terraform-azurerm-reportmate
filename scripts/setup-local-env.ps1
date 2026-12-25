@@ -316,7 +316,7 @@ default_auth_provider = "azure-ad"
 
 # Security Settings
 # CUSTOMIZE: Replace with your organization's domain(s)
-allowed_auth_domains        = ["yourdomain.com"]
+allowed_domains             = "yourdomain.com"
 require_email_verification  = false
 auth_client_secret_expiry   = "2026-12-31T23:59:59Z"
 
