@@ -1,7 +1,7 @@
 # ReportMate Azure Terraform Module
 
 ![ReportMate](https://img.shields.io/badge/ReportMate-v1.0-blue)
-![Terraform](https://img.shields.io/badge/Terraform-%3E%3D1.12-purple)
+![Terraform](https://img.shields.io/badge/Terraform-%3E%3D1.7-purple)
 ![Azure](https://img.shields.io/badge/Azure-Cloud-blue)
 
 A comprehensive Terraform module for deploying ReportMate infrastructure on Azure. This module provisions a complete osquery fleet management platform with web interface, API, and monitoring.
@@ -311,7 +311,7 @@ See [variables.tf](./variables.tf) for complete list.
 
 ## Requirements
 
-- Terraform >= 1.12
+- Terraform >= 1.7
 - Azure CLI authenticated
 - Docker (for container builds)
 - Contributor access to Azure subscription
