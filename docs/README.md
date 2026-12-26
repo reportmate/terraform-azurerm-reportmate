@@ -1,4 +1,4 @@
-# ReportMate Azure Terraform wiki
+# ReportMate Azure Terraform development guide
 
 This module deploys ReportMate's hosted service on Azure. It provisions the PostgreSQL database, the Container Apps that run the API and web dashboard, Front Door, Key Vault, managed identities, monitoring and the database maintenance jobs that keep device records in shape. The API and web application code live in their own repositories; this repository owns the infrastructure they run on.
 
@@ -36,7 +36,7 @@ Run `terraform fmt -check -recursive` and `terraform validate` before opening a 
 ## Guides
 
 - [Container updates](CONTAINER_UPDATE_GUIDE.md)
-- [Security practices](SECURITY.md)
+- [Security practices](SECURITY_PRACTICES.md)
 - [Database maintenance options](DATABASE_MAINTENANCE_OPTIONS.md)
 - [Maintenance quick reference](MAINTENANCE_QUICK_REFERENCE.md)
 - [Device archive API](DEVICE_ARCHIVE_API.md)
@@ -45,4 +45,4 @@ Run `terraform fmt -check -recursive` and `terraform validate` before opening a 
 
 ## Documentation ownership
 
-Keep this wiki as the entry point and update the linked pages where the facts belong. Examples use fictional data. Deployment inventories, credentials, subscription and tenant identifiers, backend state locations and organization-specific operations belong with their deployment owner, not in this public module.
+Keep this page as the entry point and update the linked pages where the facts belong. Examples use fictional data. Deployment inventories, credentials, subscription and tenant identifiers, backend state locations and organization-specific operations belong with their deployment owner, not in this public module.

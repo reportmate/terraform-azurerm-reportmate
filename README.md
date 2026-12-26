@@ -39,10 +39,11 @@ infrastructure/azure/
 │   └── storage/            # Azure Storage module
 ├── scripts/                # Deployment and utility scripts
 ├── pipelines/              # CI/CD pipeline definitions
-└── wiki/                   # Detailed documentation and guides
+├── docs/                   # Detailed guides
+└── wiki/                   # Source of the GitHub wiki
 ```
 
-For detailed documentation, see [wiki/README.md](./wiki/README.md)
+For detailed documentation, see [docs/README.md](./docs/README.md)
 
 ## Quick Start
 
@@ -320,16 +321,20 @@ See [variables.tf](./variables.tf) for complete list.
 - Docker (for container builds)
 - Contributor access to Azure subscription
 
+## Documentation
+
+The [wiki](https://github.com/reportmate/terraform-azurerm-reportmate/wiki) is published from the [`wiki/`](wiki) folder. Change a page there by pull request; edits made directly on the wiki are overwritten.
+
 ## Additional Documentation
 
-For detailed guides and operational documentation, see the [wiki/](./wiki/) directory:
+For detailed guides and operational documentation, see the [docs/](./docs/) directory:
 
-- **[Container Updates](./wiki/CONTAINER_UPDATE_GUIDE.md)** - Production container deployment procedures
-- **[Security Best Practices](./wiki/SECURITY.md)** - Security configuration and secrets management
-- **[Database Maintenance](./wiki/DATABASE_MAINTENANCE_OPTIONS.md)** - Database optimization and cleanup
-- **[Device Archive](./wiki/DEVICE_ARCHIVE_API.md)** - Device lifecycle management
+- **[Container Updates](./docs/CONTAINER_UPDATE_GUIDE.md)** - Production container deployment procedures
+- **[Security Best Practices](./docs/SECURITY_PRACTICES.md)** - Security configuration and secrets management
+- **[Database Maintenance](./docs/DATABASE_MAINTENANCE_OPTIONS.md)** - Database optimization and cleanup
+- **[Device Archive](./docs/DEVICE_ARCHIVE_API.md)** - Device lifecycle management
 
-Full documentation index: [wiki/README.md](./wiki/README.md)
+Full documentation index: [docs/README.md](./docs/README.md)
 
 ## License
 
