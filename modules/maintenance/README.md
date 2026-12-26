@@ -39,12 +39,12 @@ cd infrastructure/scripts
 
 ## Documentation
 
-See the wiki for complete documentation:
+See the docs folder for complete documentation:
 
-- [Maintenance Quick Reference](../wiki/MAINTENANCE_QUICK_REFERENCE.md)
-- [Deployment Checklist](../wiki/MAINTENANCE_DEPLOYMENT_CHECKLIST.md)
-- [Integration Guide](../wiki/MAINTENANCE_INTEGRATION.md)
-- [Production Report](../wiki/MAINTENANCE_PRODUCTION_REPORT.md)
+- [Maintenance Quick Reference](../docs/MAINTENANCE_QUICK_REFERENCE.md)
+- [Deployment Checklist](../docs/MAINTENANCE_DEPLOYMENT_CHECKLIST.md)
+- [Integration Guide](../docs/MAINTENANCE_INTEGRATION.md)
+- [Production Report](../docs/MAINTENANCE_PRODUCTION_REPORT.md)
 
 ## Variables
 
