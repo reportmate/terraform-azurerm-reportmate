@@ -397,8 +397,17 @@ variable "api_image_name" {
 
 variable "container_image" {
   type        = string
-  description = "Container image to deploy for the web application"
-  default     = "ghcr.io/reportmate/web:latest"
+  description = "Deprecated: has no effect. The web image is <registry>/<frontend_image_name>:<frontend_image_tag>."
+  default     = null
+}
+
+# A warning rather than a validation error, so configurations that still set the
+# variable keep applying.
+check "container_image_has_no_effect" {
+  assert {
+    condition     = var.container_image == null
+    error_message = "container_image is deprecated and has no effect: remove it. Set frontend_image_name and frontend_image_tag to choose the web image."
+  }
 }
 
 variable "allowed_domains" {

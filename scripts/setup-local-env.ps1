@@ -291,9 +291,6 @@ api_image_tag      = "latest"
 enable_custom_domain = true
 custom_domain_name   = "$($secrets["custom-domain-name"])"
 
-# Container Configuration
-container_image = "<registry>.azurecr.io/reportmate:latest"
-
 # Client Authentication
 client_passphrases    = "$($secrets["client-passphrase"])"
 enable_machine_groups = true

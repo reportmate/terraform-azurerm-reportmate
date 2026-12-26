@@ -15,9 +15,9 @@ output "custom_domain_validation_token" {
 
 output "ssl_certificate_setup" {
   value = {
-    status = "SSL Certificate Configuration Deployed"
-    custom_domain = var.custom_domain_name
-    frontdoor_endpoint = azurerm_cdn_frontdoor_endpoint.main.host_name
+    status               = "SSL Certificate Configuration Deployed"
+    custom_domain        = var.custom_domain_name
+    frontdoor_endpoint   = azurerm_cdn_frontdoor_endpoint.main.host_name
     dns_validation_token = azurerm_cdn_frontdoor_custom_domain.main.validation_token
     next_steps = [
       "1. Add CNAME record: reportmate -> ${azurerm_cdn_frontdoor_endpoint.main.host_name}",

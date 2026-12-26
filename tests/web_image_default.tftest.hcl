@@ -30,7 +30,7 @@ variables {
   devops_resource_infrasec_group_object_id = "00000000-0000-0000-0000-000000000000"
 }
 
-run "default_web_image_is_the_published_name" {
+run "web_image_comes_from_name_and_tag" {
   command = plan
 
   variables {
@@ -38,7 +38,18 @@ run "default_web_image_is_the_published_name" {
   }
 
   assert {
-    condition     = var.container_image == "ghcr.io/reportmate/web:latest"
-    error_message = "The default web image must be the one reportmate-app-web publishes."
+    condition     = var.container_image == null
+    error_message = "container_image must be unset by default."
   }
+}
+
+run "setting_container_image_warns" {
+  command = plan
+
+  variables {
+    deploy_frontend = true
+    container_image = "ghcr.io/reportmate/web:latest"
+  }
+
+  expect_failures = [check.container_image_has_no_effect]
 }
