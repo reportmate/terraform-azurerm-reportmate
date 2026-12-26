@@ -37,14 +37,14 @@ enable_custom_domain = false
 custom_domain_name   = ""  # e.g., "reportmate.yourdomain.com"
 
 # Container Configuration
-# Uses the official ReportMate web application container from GitHub Container Registry
-# This provides the complete Next.js frontend out of the box
-container_image = "ghcr.io/reportmate/web:latest"
+# The web image is pulled as <registry>/<frontend_image_name>:<frontend_image_tag>.
+# Mirror ghcr.io/reportmate/web into your registry (the sample deploy pipeline does this).
+frontend_image_name = "reportmate"
+frontend_image_tag  = "latest"
 
 # Alternative: Use Azure Container Registry (requires building your own image)
 # container_registry_name = "mycompanyacr"
 # use_custom_registry = true
-# container_image = "mycompanyacr.azurecr.io/reportmate-web:latest"
 
 # Client Authentication (optional)
 # Generate with: openssl rand -base64 32

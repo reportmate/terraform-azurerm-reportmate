@@ -315,7 +315,6 @@ module "containers" {
   acr_admin_enabled          = var.acr_admin_enabled
   existing_registry_server   = var.existing_registry_server
   container_environment_name = var.container_environment_name
-  container_image            = var.container_image
   frontend_image_tag         = var.frontend_image_tag
   api_image_tag              = var.api_image_tag
   environment                = var.environment

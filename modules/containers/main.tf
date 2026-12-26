@@ -3,16 +3,7 @@ resource "random_id" "container_suffix" {
   byte_length = 4
 }
 
-# Extract image name and tag from container_image variable
 locals {
-  # Extract image name and tag from the full image path
-  # e.g., "myregistry.azurecr.io/reportmate-web:latest" -> "reportmate-web:latest"
-  image_name_tag = var.use_custom_registry ? (
-    length(split("/", var.container_image)) > 1 ?
-    split("/", var.container_image)[length(split("/", var.container_image)) - 1] :
-    var.container_image
-  ) : var.container_image
-
   # Compute site URL values - use custom domain if enabled, otherwise derive from container environment
   # Note: We can't use the container app's own FQDN here (self-reference), so we use the environment pattern
 

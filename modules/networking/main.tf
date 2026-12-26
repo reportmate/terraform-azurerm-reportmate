@@ -100,6 +100,6 @@ resource "azurerm_cdn_frontdoor_custom_domain" "main" {
   host_name                = var.custom_domain_name
 
   tls {
-    certificate_type    = "ManagedCertificate"
+    certificate_type = "ManagedCertificate"
   }
 }

@@ -234,7 +234,8 @@ For enterprise environments requiring custom modifications:
 ```hcl
 use_custom_registry = true
 container_registry_name = "mycompanyacr"
-container_image = "mycompanyacr.azurecr.io/reportmate-web:custom"
+frontend_image_name = "reportmate-web"
+frontend_image_tag  = "custom"
 ```
 
 ## Terraform Module Usage
@@ -255,8 +256,9 @@ module "reportmate" {
   enable_custom_domain = true
   custom_domain_name   = "reportmate.yourdomain.com"
   
-  # Container image (defaults to official ReportMate image)
-  container_image = "ghcr.io/reportmate/web:latest"
+  # Web image, pulled as <registry>/<frontend_image_name>:<frontend_image_tag>
+  frontend_image_name = "reportmate"
+  frontend_image_tag  = "latest"
 }
 ```
 
@@ -291,7 +293,9 @@ terraform {
 |------|------|---------|-------------|
 | `db_username` | `string` | `"reportmate"` | PostgreSQL administrator username |
 | `db_name` | `string` | `"reportmate"` | Name of the PostgreSQL database |
-| `container_image` | `string` | `"ghcr.io/reportmate/web:latest"` | Container image for web app |
+| `frontend_image_name` | `string` | `"reportmate"` | Web image name, without the registry |
+| `frontend_image_tag` | `string` | `"latest"` | Web image tag |
+| `container_image` | `string` | `null` | Deprecated: has no effect |
 | `enable_custom_domain` | `bool` | `false` | Enable custom domain with Azure Front Door |
 | `custom_domain_name` | `string` | `""` | Custom domain name |
 | `environment` | `string` | `"prod"` | Deployment environment (dev, prod) |
