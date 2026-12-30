@@ -701,3 +701,9 @@ variable "storage_sas_expiration_period" {
   type        = string
   default     = null
 }
+variable "function_app_create_storage_identity" {
+  type        = bool
+  default     = false
+  nullable    = false
+  description = "Provision a dedicated Functions storage identity and its account-scoped Blob and Table roles before configuring the app to use it."
+}
