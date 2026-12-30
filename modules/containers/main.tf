@@ -31,15 +31,26 @@ resource "azurerm_container_app_environment" "main" {
   name                       = var.container_environment_name
   resource_group_name        = var.resource_group_name
   location                   = var.location
-  log_analytics_workspace_id = var.log_analytics_workspace_id
-
-  lifecycle {
-    ignore_changes = [
-      log_analytics_workspace_id # Ignore case sensitivity changes in Azure resource IDs
-    ]
-  }
+  logs_destination           = var.use_azure_monitor_logs ? "azure-monitor" : null
+  log_analytics_workspace_id = var.use_azure_monitor_logs ? null : var.log_analytics_workspace_id
 
   tags = var.tags
+}
+
+resource "azurerm_monitor_diagnostic_setting" "container_app_logs" {
+  count                          = var.use_azure_monitor_logs ? 1 : 0
+  name                           = "container-app-logs"
+  target_resource_id             = azurerm_container_app_environment.main.id
+  log_analytics_workspace_id     = var.log_analytics_workspace_id
+  log_analytics_destination_type = "Dedicated"
+
+  enabled_log {
+    category = "ContainerAppConsoleLogs"
+  }
+
+  enabled_log {
+    category = "ContainerAppSystemLogs"
+  }
 }
 
 # =================================================================
