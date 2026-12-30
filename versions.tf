@@ -35,6 +35,19 @@ provider "azurerm" {
   subscription_id = var.subscription_id
 }
 
+provider "azurerm" {
+  alias               = "ingestion_storage"
+  subscription_id     = var.subscription_id
+  storage_use_azuread = var.storage_entra_only ? true : null
+
+  features {
+    storage {
+      # The account has no static website or queue service properties to manage.
+      data_plane_available = !var.storage_entra_only
+    }
+  }
+}
+
 provider "azuread" {
 }
 

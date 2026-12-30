@@ -44,3 +44,10 @@ variable "storage_sas_expiration_period" {
   type        = string
   default     = null
 }
+
+variable "storage_entra_only" {
+  type        = bool
+  description = "Disable Shared Key and prefer Microsoft Entra authentication on the ingestion storage account."
+  default     = false
+  nullable    = false
+}
