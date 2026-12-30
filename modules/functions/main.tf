@@ -4,6 +4,23 @@
 
 locals {
   uses_user_assigned_identity = var.user_assigned_identity != null
+  uses_storage_identity       = var.create_storage_identity && var.use_storage_identity
+  attached_identities = concat(
+    local.uses_user_assigned_identity ? [var.user_assigned_identity.id] : [],
+    local.uses_storage_identity ? [azurerm_user_assigned_identity.storage[0].id] : []
+  )
+  storage_app_settings = local.uses_storage_identity ? {
+    "AzureWebJobsStorage__blobServiceUri"  = azurerm_storage_account.functions.primary_blob_endpoint
+    "AzureWebJobsStorage__queueServiceUri" = azurerm_storage_account.functions.primary_queue_endpoint
+    "AzureWebJobsStorage__tableServiceUri" = azurerm_storage_account.functions.primary_table_endpoint
+    "AzureWebJobsStorage__credential"      = "managedidentity"
+    "AzureWebJobsStorage__clientId"        = azurerm_user_assigned_identity.storage[0].client_id
+    "REPORTMATE_STORAGE_BLOB_URL"          = azurerm_storage_account.functions.primary_blob_endpoint
+    "REPORTMATE_STORAGE_TABLE_URL"         = azurerm_storage_account.functions.primary_table_endpoint
+    "REPORTMATE_STORAGE_CLIENT_ID"         = azurerm_user_assigned_identity.storage[0].client_id
+    } : {
+    "AzureWebJobsStorage" = azurerm_storage_account.functions.primary_connection_string
+  }
 }
 
 # Storage account for Functions App (required for Azure Functions)
@@ -90,13 +107,12 @@ resource "azurerm_function_app_flex_consumption" "main" {
   service_plan_id     = azurerm_service_plan.functions.id
   https_only          = true
 
-  # Deployment-package storage, access-key auth (like-for-like with the old app).
-  # The runtime AzureWebJobsStorage is set explicitly in app_settings below
-  # because the Flex resource does not auto-wire it.
-  storage_container_type      = "blobContainer"
-  storage_container_endpoint  = "${azurerm_storage_account.functions.primary_blob_endpoint}${azurerm_storage_container.deployments.name}"
-  storage_authentication_type = "StorageAccountConnectionString"
-  storage_access_key          = azurerm_storage_account.functions.primary_access_key
+  # The package connection and host storage settings are managed separately.
+  storage_container_type            = "blobContainer"
+  storage_container_endpoint        = "${azurerm_storage_account.functions.primary_blob_endpoint}${azurerm_storage_container.deployments.name}"
+  storage_authentication_type       = local.uses_storage_identity ? "UserAssignedIdentity" : "StorageAccountConnectionString"
+  storage_user_assigned_identity_id = local.uses_storage_identity ? azurerm_user_assigned_identity.storage[0].id : null
+  storage_access_key                = local.uses_storage_identity ? null : azurerm_storage_account.functions.primary_access_key
 
   runtime_name    = "python"
   runtime_version = "3.11"
@@ -120,9 +136,6 @@ resource "azurerm_function_app_flex_consumption" "main" {
   # Application settings / environment variables
   app_settings = merge(
     {
-      # Runtime storage (timers, keys, locks) — Flex does not auto-wire this the
-      # way storage_account_access_key did, so set it explicitly.
-      "AzureWebJobsStorage"             = azurerm_storage_account.functions.primary_connection_string
       "PYTHON_ENABLE_WORKER_EXTENSIONS" = "1"
       "AzureWebJobsFeatureFlags"        = "EnableWorkerIndexing"
 
@@ -147,14 +160,35 @@ resource "azurerm_function_app_flex_consumption" "main" {
     # With no system-assigned identity, DefaultAzureCredential has no default to
     # fall back to, so name the user-assigned one.
     local.uses_user_assigned_identity ? { "AZURE_CLIENT_ID" = var.user_assigned_identity.client_id } : {},
+    local.storage_app_settings,
     var.additional_app_settings
   )
 
-  # Managed Identity: system-assigned unless a user-assigned identity is supplied.
   identity {
-    type         = local.uses_user_assigned_identity ? "UserAssigned" : "SystemAssigned"
-    identity_ids = local.uses_user_assigned_identity ? [var.user_assigned_identity.id] : null
+    type = local.uses_user_assigned_identity ? "UserAssigned" : (
+      local.uses_storage_identity ? "SystemAssigned, UserAssigned" : "SystemAssigned"
+    )
+    identity_ids = length(local.attached_identities) == 0 ? null : local.attached_identities
   }
+
+  lifecycle {
+    precondition {
+      condition     = !var.use_storage_identity || var.create_storage_identity
+      error_message = "Provision the dedicated storage identity before configuring the app to use it."
+    }
+    precondition {
+      condition = !local.uses_storage_identity || !anytrue([
+        for key in keys(var.additional_app_settings) :
+        lower(key) == "azurewebjobsstorage" ||
+        startswith(lower(key), "azurewebjobsstorage__") ||
+        lower(key) == "deployment_storage_connection_string" ||
+        contains(["reportmate_storage_blob_url", "reportmate_storage_table_url", "reportmate_storage_client_id"], lower(key))
+      ])
+      error_message = "Additional app settings cannot override the managed identity storage configuration."
+    }
+  }
+
+  depends_on = [azurerm_role_assignment.storage_identity_data]
 
   tags = var.tags
 }
