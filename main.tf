@@ -59,6 +59,10 @@ moved {
 module "storage" {
   source = "./modules/storage"
 
+  providers = {
+    azurerm = azurerm.ingestion_storage
+  }
+
   resource_group_name = data.azurerm_resource_group.rg.name
   location            = data.azurerm_resource_group.rg.location
 
@@ -67,6 +71,7 @@ module "storage" {
   storage_tier                  = var.storage_tier
   storage_replication           = var.storage_replication
   storage_sas_expiration_period = var.storage_sas_expiration_period
+  storage_entra_only            = var.storage_entra_only
 
   tags = var.tags
 }
