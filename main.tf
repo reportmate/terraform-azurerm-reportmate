@@ -116,6 +116,7 @@ module "functions" {
   webdeploy_basic_authentication_enabled = var.function_app_webdeploy_basic_authentication_enabled
   storage_sas_expiration_period          = var.storage_sas_expiration_period
   create_storage_identity                = var.function_app_create_storage_identity
+  use_storage_identity                   = var.function_app_use_storage_identity
 
   # API Configuration
   api_base_url       = var.api_base_url_override != "" ? var.api_base_url_override : module.containers.api_url

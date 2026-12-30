@@ -268,6 +268,13 @@ variable "function_app_create_storage_identity" {
   description = "Provision a dedicated Functions storage identity and its account-scoped Blob and Table roles before configuring the app to use it."
 }
 
+variable "function_app_use_storage_identity" {
+  type        = bool
+  default     = false
+  nullable    = false
+  description = "Use the provisioned Functions storage identity for the deployment package, host, and application storage clients. The release process must ensure AzureRM has not recreated key-based storage settings after applying."
+}
+
 variable "function_app_external_secret_vault_ids" {
   type        = list(string)
   default     = []
