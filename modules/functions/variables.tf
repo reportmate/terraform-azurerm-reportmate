@@ -129,6 +129,13 @@ variable "storage_data_owners_group_object_id" {
   default     = null
 }
 
+variable "create_storage_identity" {
+  type        = bool
+  default     = false
+  nullable    = false
+  description = "Provision an identity dedicated to the Functions storage account. The identity is available for a subsequent app authentication change."
+}
+
 variable "user_assigned_identity" {
   description = <<-EOT
     A user-assigned managed identity for the Function App to run as, in place of a

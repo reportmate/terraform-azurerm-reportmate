@@ -106,6 +106,7 @@ module "functions" {
   cors_allowed_origins                   = var.function_app_cors_allowed_origins
   webdeploy_basic_authentication_enabled = var.function_app_webdeploy_basic_authentication_enabled
   storage_sas_expiration_period          = var.storage_sas_expiration_period
+  create_storage_identity                = var.function_app_create_storage_identity
 
   # API Configuration
   api_base_url       = var.api_base_url_override != "" ? var.api_base_url_override : module.containers.api_url
