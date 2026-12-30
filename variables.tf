@@ -701,3 +701,9 @@ variable "storage_sas_expiration_period" {
   type        = string
   default     = null
 }
+variable "storage_entra_only" {
+  description = "Disable Shared Key and prefer Microsoft Entra authentication on the ingestion storage account. The Terraform identity needs Azure Storage data-plane access to manage the ingestion queue."
+  type        = bool
+  default     = false
+  nullable    = false
+}
