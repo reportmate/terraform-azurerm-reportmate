@@ -86,6 +86,12 @@ variable "app_insights_connection_string" {
   sensitive   = true
 }
 
+variable "use_azure_monitor_logs" {
+  description = "Use Azure Monitor diagnostic settings for container logs."
+  type        = bool
+  default     = false
+}
+
 variable "log_analytics_workspace_id" {
   type        = string
   description = "Log Analytics workspace ID"

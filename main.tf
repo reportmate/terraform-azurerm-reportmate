@@ -87,6 +87,15 @@ module "monitoring" {
   tags = var.tags
 }
 
+# Container Apps discovers the workspace ARM ID by its customer ID. Use the
+# Azure response's canonical casing so legacy logging is stable on refresh.
+data "azapi_resource" "container_logs_workspace" {
+  count                  = var.container_use_azure_monitor_logs ? 0 : 1
+  type                   = "Microsoft.OperationalInsights/workspaces@2023-09-01"
+  resource_id            = module.monitoring.log_analytics_id
+  response_export_values = ["id"]
+}
+
 # Functions Module - Storage Alerts and Scheduled Tasks
 module "functions" {
   count  = var.enable_functions ? 1 : 0
@@ -315,7 +324,8 @@ module "containers" {
   managed_identity_client_id     = module.identity.managed_identity_client_id
   database_url                   = "postgresql://${var.db_username}:${urlencode(var.db_password)}@${local.postgres_fqdn}:5432/${var.db_name}?sslmode=require"
   app_insights_connection_string = module.monitoring.app_insights_connection_string
-  log_analytics_workspace_id     = module.monitoring.log_analytics_id
+  log_analytics_workspace_id     = var.container_use_azure_monitor_logs ? module.monitoring.log_analytics_id : data.azapi_resource.container_logs_workspace[0].output.id
+  use_azure_monitor_logs         = var.container_use_azure_monitor_logs
 
   # Database parameters (required by current module interface)
   database_host     = local.postgres_fqdn

@@ -342,6 +342,12 @@ variable "existing_registry_server" {
   description = "Existing container registry server URL (used when use_custom_registry is false)"
 }
 
+variable "container_use_azure_monitor_logs" {
+  description = "Route Container Apps console and system logs through Azure Monitor diagnostic settings."
+  type        = bool
+  default     = false
+}
+
 variable "container_environment_name" {
   type        = string
   description = "Name of the Container Apps Environment"
