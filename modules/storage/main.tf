@@ -6,6 +6,8 @@ resource "azurerm_storage_account" "main" {
   account_tier                    = var.storage_tier
   account_replication_type        = var.storage_replication
   allow_nested_items_to_be_public = false
+  shared_access_key_enabled       = !var.storage_entra_only
+  default_to_oauth_authentication = var.storage_entra_only
 
   dynamic "sas_policy" {
     for_each = var.storage_sas_expiration_period == null ? [] : [var.storage_sas_expiration_period]

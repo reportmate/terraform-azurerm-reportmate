@@ -1,4 +1,7 @@
 mock_provider "azurerm" {}
+mock_provider "azurerm" {
+  alias = "ingestion_storage"
+}
 mock_provider "azuread" {
   mock_data "azuread_client_config" {
     defaults = {
